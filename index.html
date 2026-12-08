@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsaid: a field guide to the conversations nobody taught us to have</title>
+<meta name="description" content="How to say the hard thing: four moves, a rewrite tool that cools hot sentences down, and a place to practise.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=panchang@500,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/lenis@1.1.13/dist/lenis.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top">Unsaid</a>
+  <nav><a href="#weight">01 Weight</a><a href="#moves">02 Moves</a><a href="#rewrite">03 Rewrite</a><a href="#practice">04 Practise</a></nav>
+  <a class="nav-cta" href="#rewrite">Say it better</a>
+</header>
+
+<main>
+  <!-- HERO: floral scramble -->
+  <section id="top" class="hero">
+    <canvas id="flBack"></canvas>
+    <h1 class="hero-title" aria-label="Unsaid"><span>Un</span><span>said</span></h1>
+    <canvas id="flFront"></canvas>
+    <div class="hero-foot">
+      <p>A field guide to the conversations<br>nobody taught us how to have.</p>
+      <p class="hero-hint"><span class="m-fine">Move through the flowers. Click to scatter them.</span><span class="m-touch">Drag through the flowers. Tap to scatter them.</span></p>
+      <p>Prompt 03<br>What nobody taught us</p>
+    </div>
+  </section>
+
+  <!-- 01 WEIGHT: grid collage -->
+  <section id="weight" class="weight">
+    <div class="weight-copy">
+      <span class="idx">(01) The weight</span>
+      <h2 class="split">The heaviest sentences are the shortest ones.</h2>
+      <p>Everyone has one they've been carrying. To a parent, a partner, a friend, a boss. We learn algebra and the order of the planets, but nobody sits us down and says: <b>here is how you tell someone they hurt you.</b></p>
+      <p class="weight-hint"><span class="m-fine">Hover</span><span class="m-touch">Tap</span> the portrait to shuffle it. Everyone has the same face when they're trying not to say something.</p>
+    </div>
+    <div class="collage-wrap">
+      <div class="collage" id="collage"></div>
+      <div class="collage-say"><span id="sayText">I'm sorry.</span></div>
+      <p class="collage-cred" id="collageCred"></p>
+    </div>
+  </section>
+
+  <!-- 02 MOVES: warped grid, pinned -->
+  <section id="moves" class="moves">
+    <div class="moves-sticky">
+      <canvas id="warp"></canvas>
+      <div class="moves-head"><span class="idx">(02) Four moves</span><span id="moveCount">01 / 04</span></div>
+      <div class="move-stage" id="moveStage"></div>
+      <div class="move-dots" id="moveDots"></div>
+    </div>
+  </section>
+
+  <!-- 03 REWRITE -->
+  <section id="rewrite" class="rewrite">
+    <div class="sec-head">
+      <span class="idx">(03) Rewrite</span>
+      <h2 class="split">Type the thing you want to say. We'll take its temperature.</h2>
+      <p>Words that start fights get underlined as you type. Then build a version that's honest without the heat.</p>
+    </div>
+    <div class="rw-grid">
+      <div class="rw-left">
+        <div class="rw-box">
+          <div class="rw-mirror" id="rwMirror" aria-hidden="true"></div>
+          <textarea id="rwInput" spellcheck="false">You never listen to me. You always make plans without asking and then I'm the one who has to deal with it. Obviously you don't care.</textarea>
+        </div>
+        <div class="rw-temp">
+          <div class="rw-temp-bar"><i id="rwTempBar"></i></div>
+          <div class="rw-temp-row"><span>Temperature</span><b id="rwTempLbl">--</b></div>
+        </div>
+        <ul class="rw-flags" id="rwFlags"></ul>
+      </div>
+      <div class="rw-right">
+        <h3>Build it again, cooler.</h3>
+        <label>When <input id="bWhen" value="you made weekend plans without checking with me"></label>
+        <label>I felt
+          <div class="chips" id="bFeel"></div></label>
+        <label>because I need
+          <div class="chips" id="bNeed"></div></label>
+        <label>Would you <input id="bAsk" value="check with me before we commit to things"></label>
+        <div class="rw-out">
+          <p id="rwOut"></p>
+          <button id="rwCopy">Copy it</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 PRACTICE -->
+  <section id="practice" class="practice">
+    <div class="sec-head light">
+      <span class="idx">(04) Practise</span>
+      <h2 class="split">Rehearse it here, where it's safe to get it wrong.</h2>
+      <p>Pick a conversation. Choose what you'd say. Watch how it lands.</p>
+    </div>
+    <div class="pr-scen" id="prScen"></div>
+    <div class="pr-grid">
+      <div class="pr-face-wrap">
+        <svg id="face" viewBox="0 0 300 300" aria-label="How the other person feels"></svg>
+        <div class="pr-meters">
+          <div><span>Trust</span><i><em id="mTrust"></em></i></div>
+          <div><span>Defensiveness</span><i><em id="mDef"></em></i></div>
+        </div>
+        <p class="pr-who" id="prWho"></p>
+      </div>
+      <div class="pr-chat">
+        <div class="pr-log" id="prLog"></div>
+        <div class="pr-opts" id="prOpts"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="outro" id="outro">
+    <canvas id="flOutro"></canvas>
+    <div class="outro-in">
+      <h2>Say it kindly.<br>Say it soon.</h2>
+      <button class="bloom" id="bloomBtn">Plant one for the thing you'll say</button>
+      <div class="credits">
+        <p>Portraits (public domain, via Wikimedia Commons): Vermeer, <i>Girl with a Pearl Earring</i> and <i>The Milkmaid</i>; Leonardo, <i>Mona Lisa</i>; Van Gogh, <i>Self-Portrait</i> (1887); Rembrandt, <i>Self-Portrait</i>; Guillermo Kahlo, portrait of Frida Kahlo (1932).</p>
+        <p>Not therapy. If a conversation feels unsafe, talk to someone you trust or a local support line first.</p>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
