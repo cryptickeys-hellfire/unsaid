@@ -26,7 +26,11 @@ export function createMoves({ section, canvas, stage, dots, count }) {
   let W = 1, H = 1, dpr = 1, mx = -1, my = -1, tmx = 0.5, tmy = 0.5, cur = -1, p = 0, visible = false, lens = 0, tLens = 0;
   function resize() { dpr = Math.min(devicePixelRatio, 2); const r = canvas.getBoundingClientRect(); W = r.width; H = r.height; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   resize(); addEventListener('resize', resize);
-  section.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); tmx = (e.clientX - r.left) / W; tmy = (e.clientY - r.top) / H; tLens = 1; });
+  section.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect(); tmx = (e.clientX - r.left) / W; tmy = (e.clientY - r.top) / H; tLens = 1;
+    // the next move opens out of a circle that starts under the pointer
+    stage.style.setProperty('--mx', (tmx * 100).toFixed(1) + '%'); stage.style.setProperty('--my', (tmy * 100).toFixed(1) + '%');
+  });
   section.addEventListener('pointerleave', () => { tLens = 0; });
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
   if (mx < 0) { mx = 0.5; my = 0.5; }

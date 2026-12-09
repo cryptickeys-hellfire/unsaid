@@ -1,6 +1,7 @@
 // Practice: a short branching conversation. Each choice moves the other person's trust and
 // defensiveness; their face (an SVG rig) reacts, and their eyes follow your cursor.
 // Replies depend on how the conversation is going, so the same line can land differently.
+import { shake, glitch, burstAt, countUp } from './fx.js';
 const SCEN = [
   { k: 'Flatmate', who: 'Sam, your flatmate', title: 'Rent is late again', open: 'Sam is in the kitchen, scrolling. The rent was due four days ago. Again.',
     turns: [
@@ -65,6 +66,48 @@ const SCEN = [
     end: { good: 'Alex goes quiet, then says sorry properly. They had no idea. Later they text: "proud of you for telling me".',
            mid: 'Alex says sorry, a bit awkwardly. It\'s okay. Mostly.',
            bad: 'You both pretend it didn\'t happen. It happens again a month later.' } },
+  { k: 'Parent', who: 'Mum', title: 'Not home for the holidays', open: 'You\'re spending the holidays with your partner\'s family this year. Mum calls on Sunday, like always.',
+    turns: [
+      { them: { warm: 'Hello love! Are you eating properly?', mid: 'Hi love. How are you?', cold: 'Oh, so you do still call.' },
+        opts: [
+          { t: 'I\'m good, Mum. I love our Sunday calls, and I want to tell you about the holidays before you hear it anywhere else.', d: [15, -10], n: 'You led with the relationship, and you\'re telling her first. That\'s respect.' },
+          { t: 'Fine. Busy. Anyway, how\'s Dad?', d: [-5, 0], n: 'Dodging it now makes it a bigger surprise later.' },
+          { t: 'Before you start, I\'m not coming home for the holidays.', d: [-12, 22], n: '"Before you start" tells her you expect a fight, so she brings one.' } ] },
+      { them: { warm: 'Oh? What is it?', mid: '…Okay. What about them?', cold: 'What about them? Everyone will be here.' },
+        opts: [
+          { t: 'This year we\'re spending them with Jordan\'s family. We haven\'t seen them in two years.', d: [10, -5], n: 'The plain facts and the reason. No apology spiral, no hedging.' },
+          { t: 'I just think it\'s unfair we always have to come to you.', d: [-15, 25], n: '"Always" plus "unfair". Now she\'s defending every holiday since you were born.' },
+          { t: 'It\'s complicated. I don\'t know, maybe I\'ll pop in?', d: [-4, 5], n: 'A maybe you don\'t mean becomes a promise she\'ll hold you to.' } ] },
+      { them: { warm: 'Oh. I\'ll miss you. It won\'t feel the same.', mid: 'Right. Well. That\'s a shame.', cold: 'So we just don\'t matter anymore.' },
+        opts: [
+          { t: 'I\'ll miss you too. Can we do a proper video call on the day? I\'ll come up the weekend after.', d: [20, -20], n: 'You gave her feeling back, then offered something real. She keeps a place in your plans.' },
+          { t: 'Don\'t guilt-trip me, Mum.', d: [-12, 20], n: 'Maybe she is. Saying so out loud turns her sadness into a fight.' },
+          { t: 'Sorry. Sorry. I feel awful about it.', d: [-2, -5], n: 'Over-apologising tells her it was the wrong choice. It wasn\'t.' } ] },
+    ],
+    end: { good: 'Mum goes quiet, then asks what Jordan\'s family eats on the day. You book the weekend after. She sends a photo of the tree.',
+           mid: 'She says it\'s fine in a voice that means it isn\'t quite. It\'ll pass.',
+           bad: 'The call ends early. Your sister texts: "what did you say to Mum?"' } },
+  { k: 'Partner', who: 'Jordan, your partner', title: 'You\'re the only one planning', open: 'Jordan asks what you\'re doing this weekend. You\'ve planned every weekend for three months.',
+    turns: [
+      { them: { warm: 'So, what are we doing this weekend?', mid: 'What\'s the plan for the weekend?', cold: 'So what\'s the plan? You always have one.' },
+        opts: [
+          { t: 'Can I say something that\'s been on my mind? I love our weekends, and I want them to feel like ours.', d: [15, -10], n: 'You started with what you both want: good weekends.' },
+          { t: 'Whatever you want.', d: [-6, 4], n: 'Sounds easygoing. In practice it hands the planning straight back to you.' },
+          { t: 'Why is it always on me to plan everything?', d: [-14, 24], n: 'An accusing question with an "always". Expect a list of the times they planned.' } ] },
+      { them: { warm: 'Of course. What\'s up?', mid: 'Okay… what do you mean?', cold: 'Ours? What\'s that supposed to mean?' },
+        opts: [
+          { t: 'I\'ve planned the last twelve weekends. I counted, and I\'m a bit tired.', d: [12, -4], n: 'A number they can check, and how it lands on you.' },
+          { t: 'You never think about us at all.', d: [-18, 28], n: '"Never", and a claim about what they think. Hard to hear, easy to argue with.' },
+          { t: 'Nothing, never mind. I\'ll sort it.', d: [-6, 0], n: 'You\'ll sort it, again, a little more resentful.' } ] },
+      { them: { warm: 'Twelve? I didn\'t realise. I thought you liked doing it.', mid: 'I didn\'t know it bothered you.', cold: 'Well, you never let me plan anything anyway.' },
+        opts: [
+          { t: 'I do like it sometimes. Could we take turns? You take this weekend. Surprise me.', d: [20, -20], n: 'A clear, light request. "Surprise me" makes it a gift, not a chore.' },
+          { t: 'Well, now you know. Try harder.', d: [-12, 18], n: 'Fair, maybe, but it\'s an order, not an invitation.' },
+          { t: 'Fine. I\'ll keep doing it.', d: [-8, 6], n: 'A martyr\'s "fine". The resentment stays.' } ] },
+    ],
+    end: { good: 'Jordan plans Saturday: a picnic and a terrible film. It\'s perfect. You take turns from then on.',
+           mid: 'Jordan says they\'ll "help more". Next weekend you plan it together, sort of.',
+           bad: 'You plan the weekend. You both enjoy it a little less.' } },
 ];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -118,7 +161,7 @@ function faceRig(svg) {
   return { set(t, d) { st.tt = t; st.td = d; } };
 }
 
-export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who }) {
+export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who, stage, onWin }) {
   const rig = faceRig(face);
   let sc = null, turn = 0, trust = 50, def = 30, score = 0, sid = 0;
   // timers belong to one run of a conversation; switching scenario mid-reply cancels them
@@ -144,10 +187,12 @@ export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who }) 
     order.forEach((i) => { const o = t.opts[i]; const b = document.createElement('button'); b.textContent = o.t; b.onclick = () => choose(o); opts.append(b); });
   }
   function choose(o) {
-    opts.innerHTML = ''; msg('you', o.t);
+    opts.innerHTML = ''; const mine = msg('you', o.t);
     trust = clamp(trust + o.d[0], 0, 100); def = clamp(def + o.d[1], 0, 100); score += o.d[0] - o.d[1] * 0.5; meters();
     const good = o.d[0] >= 10, bad = o.d[1] >= 15;
-    msg('note', `<b style="--c:${good ? '#7fd0a0' : bad ? '#ff4a1c' : '#f7d046'}">${good ? 'Landed well.' : bad ? 'That raised the temperature.' : 'Hmm.'}</b> ${o.n}`);
+    const note = msg('note', `<b style="--c:${good ? '#7fd0a0' : bad ? '#ff4a1c' : '#f7d046'}">${good ? 'Landed well.' : bad ? 'That raised the temperature.' : 'Hmm.'}</b> ${o.n}`);
+    if (good) setTimeout(() => burstAt(mine, { n: 18, speed: 7, colors: ['#7fd0a0', '#f3efe8', '#f7d046', '#9cc6e8'] }), 120);
+    if (bad) { shake(stage, 12, 480); glitch(note.firstElementChild, 600); stage.classList.add('bad'); setTimeout(() => stage.classList.remove('bad'), 900); }
     turn++;
     if (turn < sc.turns.length) later(them, 600);
     else later(end, 700);
@@ -155,8 +200,16 @@ export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who }) 
   function end() {
     const band = trust - def > 30 ? 'good' : trust - def < -5 ? 'bad' : 'mid';
     const d = document.createElement('div'); d.className = 'pr-end';
-    d.innerHTML = `<h4>${band === 'good' ? 'That went well.' : band === 'mid' ? 'It went okay.' : 'That one got away from you.'}</h4><p>${sc.end[band]}</p>`;
+    d.innerHTML = `${band === 'good' ? '<div class="badge-mini"></div>' : ''}<h4>${band === 'good' ? 'That went well.' : band === 'mid' ? 'It went okay.' : 'That one got away from you.'}</h4><p>${sc.end[band]}</p>
+      <div class="pr-score"><b>0</b><span>trust ${trust}% · defensiveness ${def}%</span></div>`;
     log.append(d);
+    const pts = clamp(Math.round(50 + (trust - def) * .6), 0, 100);
+    countUp(d.querySelector('.pr-score b'), pts, { ms: 1300, fmt: (v) => Math.round(v) + '/100' });
+    if (band === 'good') {
+      import('./metal.js').then(({ metalBadge }) => metalBadge(d.querySelector('.badge-mini')));
+      setTimeout(() => burstAt(d, { petals: true, n: 26, speed: 9 }), 200);
+      onWin?.(sc.who.split(',')[0]);
+    } else if (band === 'bad') shake(stage, 8, 400);
     const again = document.createElement('button'); again.className = 'again'; again.textContent = 'Try it again'; again.onclick = () => start(SCEN.indexOf(sc));
     const next = document.createElement('button'); next.textContent = 'Try a different conversation →'; next.onclick = () => start((SCEN.indexOf(sc) + 1) % SCEN.length);
     opts.append(again, next);

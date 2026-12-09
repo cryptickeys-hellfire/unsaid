@@ -9,3 +9,6 @@ refs/
 *.mov
 
 .vercel
+
+node_modules/
+dist/

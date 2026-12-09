@@ -4,31 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unsaid: a field guide to the conversations nobody taught us to have</title>
-<meta name="description" content="How to say the hard thing: four moves, a rewrite tool that cools hot sentences down, and a place to practise.">
+<meta name="description" content="How to say the hard thing: a wall of things people never said, four moves, a rewrite tool that cools hot sentences down, a place to rehearse, and a breath before you begin.">
+<meta name="theme-color" content="#f3efe8">
+<meta property="og:title" content="Unsaid">
+<meta property="og:description" content="A field guide to the conversations nobody taught us how to have.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='%23ff4a1c'%3E%3Cellipse cx='32' cy='16' rx='9' ry='14'/%3E%3Cellipse cx='32' cy='48' rx='9' ry='14'/%3E%3Cellipse cx='16' cy='32' rx='14' ry='9'/%3E%3Cellipse cx='48' cy='32' rx='14' ry='9'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='8' fill='%23f7d046'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://api.fontshare.com">
-<link href="https://api.fontshare.com/v2/css?f[]=panchang@500,700,800&f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/lenis@1.1.13/dist/lenis.css">
+<!-- one family per request: Fontshare's combined URL silently swaps families -->
+<link href="https://api.fontshare.com/v2/css?f[]=panchang@500,700,800&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/v2.css">
 </head>
 <body>
 
+<!-- intro: kinetic letters, a count-up, then red ink floods and drains away -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-word" id="introWord">Unsaid</div>
+  <div class="intro-row"><span>A field guide</span><b id="introCount">0</b></div>
+  <div class="ink" id="ink"></div>
+</div>
+
 <header class="nav">
-  <a class="brand" href="#top">Unsaid</a>
-  <nav><a href="#weight">01 Weight</a><a href="#moves">02 Moves</a><a href="#rewrite">03 Rewrite</a><a href="#practice">04 Practise</a></nav>
-  <a class="nav-cta" href="#rewrite">Say it better</a>
+  <a class="brand" href="#top" aria-label="Unsaid, back to top"><i class="brand-mark"></i>Unsaid</a>
+  <nav class="nav-pill" id="navPill" aria-label="Sections">
+    <span class="nav-blob" id="navBlob"></span>
+    <a href="#weight">Weight</a><a href="#wall">Wall</a><a href="#moves">Moves</a><a href="#rewrite">Rewrite</a><a href="#practice">Practise</a><a href="#breathe">Breathe</a>
+  </nav>
+  <a class="nav-cta" id="navCta" href="#rewrite"><span>Say it better</span></a>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 </header>
 
 <main>
   <!-- HERO: floral scramble -->
   <section id="top" class="hero">
     <canvas id="flBack"></canvas>
-    <h1 class="hero-title" aria-label="Unsaid"><span>Un</span><span>said</span></h1>
+    <h1 class="hero-title" id="heroTitle" aria-label="Unsaid"><span>Un</span><span>said</span></h1>
     <canvas id="flFront"></canvas>
+    <div class="lens" id="lens" aria-hidden="true"></div>
     <div class="hero-foot">
       <p>A field guide to the conversations<br>nobody taught us how to have.</p>
       <p class="hero-hint"><span class="m-fine">Move through the flowers. Click to scatter them.</span><span class="m-touch">Drag through the flowers. Tap to scatter them.</span></p>
       <p>Prompt 03<br>What nobody taught us</p>
     </div>
+    <a class="scroll-cue" href="#weight" aria-label="Scroll to begin"><i></i></a>
   </section>
 
   <!-- 01 WEIGHT: grid collage -->
@@ -46,28 +66,49 @@
     </div>
   </section>
 
-  <!-- 02 MOVES: warped grid, pinned -->
+  <!-- 02 WALL: 3D field of unsent notes (react-three-fiber) -->
+  <section id="wall" class="wall">
+    <div class="wall-sticky">
+      <div class="wall-canvas" id="wallMount"></div>
+      <div class="wall-head">
+        <span class="idx">(02) The wall</span>
+        <h2 class="split">Things people never said.</h2>
+        <p><span class="m-fine">Click</span><span class="m-touch">Tap</span> a note to turn it over. On the back: a way it could have been said.</p>
+      </div>
+      <div class="wall-count"><b id="wallCount">0</b><span>unsent notes<br>on this wall</span></div>
+      <form class="wall-write" id="wallForm" autocomplete="off">
+        <label for="wallInput" class="sr">Write yours</label>
+        <input id="wallInput" maxlength="90" placeholder="Write the one you've been carrying…">
+        <button type="submit"><span>Fold it</span></button>
+        <small>Stays on this device. Nobody else can read it.</small>
+      </form>
+      <div class="wall-loading" id="wallLoading">Unfolding notes…</div>
+    </div>
+  </section>
+
+  <!-- 03 MOVES: warped grid, pinned -->
   <section id="moves" class="moves">
     <div class="moves-sticky">
       <canvas id="warp"></canvas>
-      <div class="moves-head"><span class="idx">(02) Four moves</span><span id="moveCount">01 / 04</span></div>
+      <div class="moves-head"><span class="idx">(03) Four moves</span><span id="moveCount">01 / 04</span></div>
       <div class="move-stage" id="moveStage"></div>
       <div class="move-dots" id="moveDots"></div>
     </div>
   </section>
 
-  <!-- 03 REWRITE -->
+  <!-- 04 REWRITE -->
   <section id="rewrite" class="rewrite">
     <div class="sec-head">
-      <span class="idx">(03) Rewrite</span>
+      <span class="idx">(04) Rewrite</span>
       <h2 class="split">Type the thing you want to say. We'll take its temperature.</h2>
-      <p>Words that start fights get underlined as you type. Then build a version that's honest without the heat.</p>
+      <p>Words that start fights get underlined as you type. Cool them down in one tap, or build a version that's honest without the heat.</p>
     </div>
     <div class="rw-grid">
       <div class="rw-left">
-        <div class="rw-box">
+        <div class="rw-box" id="rwBox">
           <div class="rw-mirror" id="rwMirror" aria-hidden="true"></div>
-          <textarea id="rwInput" spellcheck="false">You never listen to me. You always make plans without asking and then I'm the one who has to deal with it. Obviously you don't care.</textarea>
+          <textarea id="rwInput" spellcheck="false" aria-label="What you want to say">You never listen to me. You always make plans without asking and then I'm the one who has to deal with it. Obviously you don't care.</textarea>
+          <button class="rw-cool" id="rwCool" type="button"><span>Cool it down</span></button>
         </div>
         <div class="rw-temp">
           <div class="rw-temp-bar"><i id="rwTempBar"></i></div>
@@ -85,22 +126,22 @@
         <label>Would you <input id="bAsk" value="check with me before we commit to things"></label>
         <div class="rw-out">
           <p id="rwOut"></p>
-          <button id="rwCopy">Copy it</button>
+          <div class="rw-actions"><button id="rwCopy">Copy it</button><button id="rwCard" class="ghost">Save as a card</button></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- 04 PRACTICE -->
+  <!-- 05 PRACTICE -->
   <section id="practice" class="practice">
     <div class="sec-head light">
-      <span class="idx">(04) Practise</span>
+      <span class="idx">(05) Practise</span>
       <h2 class="split">Rehearse it here, where it's safe to get it wrong.</h2>
       <p>Pick a conversation. Choose what you'd say. Watch how it lands.</p>
     </div>
     <div class="pr-scen" id="prScen"></div>
     <div class="pr-grid">
-      <div class="pr-face-wrap">
+      <div class="pr-face-wrap" id="prStage">
         <svg id="face" viewBox="0 0 300 300" aria-label="How the other person feels"></svg>
         <div class="pr-meters">
           <div><span>Trust</span><i><em id="mTrust"></em></i></div>
@@ -109,26 +150,55 @@
         <p class="pr-who" id="prWho"></p>
       </div>
       <div class="pr-chat">
-        <div class="pr-log" id="prLog"></div>
+        <div class="pr-log" id="prLog" aria-live="polite"></div>
         <div class="pr-opts" id="prOpts"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- 06 BREATHE: shader gradient pacer -->
+  <section id="breathe" class="breathe">
+    <div class="br-canvas" id="breatheMount"></div>
+    <div class="br-ui">
+      <div class="br-head">
+        <span class="idx">(06) Breathe</span>
+        <h2 class="split">Before you say it, breathe.</h2>
+        <p>Your body treats a hard conversation like a threat. A minute of slow breathing tells it you're safe, and you'll sound like it.</p>
+      </div>
+      <div class="br-center" aria-live="polite">
+        <div class="br-phase" id="brPhase">Ready when you are</div>
+        <div class="br-num" id="brNum"></div>
+      </div>
+      <div class="br-controls" id="brControls">
+        <div class="br-patterns" role="radiogroup" aria-label="Breathing pattern">
+          <button data-p="calm" class="on" role="radio" aria-checked="true">Calm <small>4 · 6</small></button>
+          <button data-p="box" role="radio" aria-checked="false">Box <small>4 · 4 · 4 · 4</small></button>
+          <button data-p="sleep" role="radio" aria-checked="false">Settle <small>4 · 7 · 8</small></button>
+        </div>
+        <button class="br-go" id="brGo"><span>Start</span></button>
+        <div class="br-meta"><span>Breaths</span><b id="brCount">0</b><span>/ 6</span></div>
+      </div>
+      <a class="br-next" id="brNext" href="#outro">You're ready. Go say it <i>→</i></a>
     </div>
   </section>
 
   <footer class="outro" id="outro">
     <canvas id="flOutro"></canvas>
     <div class="outro-in">
-      <h2>Say it kindly.<br>Say it soon.</h2>
-      <button class="bloom" id="bloomBtn">Plant one for the thing you'll say</button>
+      <div class="badge-slot" id="badgeSlot" hidden>
+        <div class="badge" id="badge"></div>
+        <p><b>You practised it.</b><span id="badgeTxt"></span></p>
+      </div>
+      <h2 class="kinetic" id="outroTitle">Say it kindly.<br>Say it soon.</h2>
+      <div class="planted"><button class="bloom" id="bloomBtn">Plant one for the thing you'll say</button><span><b id="plantCount">0</b> planted here</span></div>
       <div class="credits">
-        <p>Portraits (public domain, via Wikimedia Commons): Vermeer, <i>Girl with a Pearl Earring</i> and <i>The Milkmaid</i>; Leonardo, <i>Mona Lisa</i>; Van Gogh, <i>Self-Portrait</i> (1887); Rembrandt, <i>Self-Portrait</i>; Guillermo Kahlo, portrait of Frida Kahlo (1932).</p>
+        <p>Portraits (public domain, via Wikimedia Commons): Vermeer, <i>Girl with a Pearl Earring</i> and <i>The Milkmaid</i>; Leonardo, <i>Mona Lisa</i>; Van Gogh, <i>Self-Portrait</i> (1887); Rembrandt, <i>Self-Portrait</i>; Guillermo Kahlo, portrait of Frida Kahlo (1932). Built with react-three-fiber, ShaderGradient, Paper Shaders and ideas from liquid-glass-js.</p>
         <p>Not therapy. If a conversation feels unsafe, talk to someone you trust or a local support line first.</p>
       </div>
     </div>
   </footer>
 </main>
 
-<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

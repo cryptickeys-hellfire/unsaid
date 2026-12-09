@@ -1,6 +1,7 @@
 // Rewrite: live "temperature" of a sentence. Phrases that tend to escalate an argument are
 // highlighted in place (mirror layer behind the textarea), explained, and scored.
 // A builder on the right assembles a calmer version: when … I felt … because I need … would you …?
+import { glitch, shake, burstAt, typewriter } from './fx.js';
 const RULES = [
   { re: /\byou (always|never)\b/gi, tag: 'Absolute', heat: 22, c: '#ffb199', tip: 'Absolutes invite a counter-example, and then you argue about the example. Name one specific time instead.' },
   { re: /\b(always|never|every single time|constantly)\b/gi, tag: 'Absolute', heat: 10, c: '#ffb199', tip: 'Is it really every time? One concrete example is harder to dismiss.' },
@@ -19,9 +20,31 @@ const RULES = [
 const FEEL = [['hurt', '#f6b8c2'], ['frustrated', '#ff8a3d'], ['left out', '#b9a5e8'], ['anxious', '#9cc6e8'], ['embarrassed', '#f7d046'], ['taken for granted', '#ffb199'], ['overwhelmed', '#b6e3d4'], ['sad', '#a9c7f0']];
 const NEED = [['to be consulted', '#f7d046'], ['some reliability', '#9cc6e8'], ['to feel respected', '#f6b8c2'], ['a bit of help', '#b6e3d4'], ['honesty', '#b9a5e8'], ['time together', '#ffb199'], ['some space', '#c8e6a0']];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// "Cool it down": swap each heated pattern for a calmer phrasing (order matters: longest first)
+const COOL = [
+  [/\byou('re| are) (so |such an? |being )?(lazy|selfish|useless|stupid|careless|rude|annoying|impossible|ridiculous|childish|immature|crazy|toxic|dramatic)\b/gi, 'I felt let down'],
+  [/\byou (always |never |constantly )?make me feel\b/gi, 'I feel'], [/\byou (always |never )?made me feel\b/gi, 'I felt'], [/\byou (always )?make me\b|\byou made me\b/gi, 'I end up'],
+  [/\bwhy (can't|cant|don't|dont) you\b/gi, 'could you'], [/\bwhy (won't|wont) you\b/gi, 'would you'], [/\bwhy do you\b/gi, 'I wonder why you'],
+  [/\byou never\b/gi, "sometimes it feels like you don't"], [/\byou always\b/gi, 'it often feels like you'],
+  [/\bevery single time\b/gi, 'a few times'], [/\bconstantly\b/gi, 'often'], [/\balways\b/gi, 'often'], [/\bnever\b/gi, 'rarely'],
+  [/\b(your fault)\b/gi, 'been hard for me'], [/\byou ruined\b/gi, 'I was upset about'], [/\bbecause of you\b/gi, 'after what happened'], [/\bthanks to you\b/gi, 'after what happened'],
+  [/\bcalm down\b/gi, "let's slow down"], [/\byou're overreacting\b|\byoure overreacting\b|\boverreacting\b/gi, 'seeing this differently'], [/\btoo sensitive\b/gi, 'upset'], [/\brelax\b/gi, "let's take a breath"],
+  [/\bwhatever\b/gi, 'I need a minute'], [/\bi don'?t care\b/gi, "I'm frustrated"], [/\bfine\.(?=\s|$)/gi, 'okay, but I need a minute.'],
+  [/\b(obviously|clearly) /gi, ''], [/\bof course you\b/gi, 'you'],
+  [/\byou should(n't| not)\b/gi, "I'd rather you didn't"], [/\byou should\b/gi, "I'd like it if you"],
+  [/\b(everyone|nobody|no one) (thinks|says|agrees|likes)\b/gi, 'I think'], [/,? but\b/gi, ', and'], [/!{2,}/g, '.'],
+];
+function coolText(t) {
+  let s = t.replace(/[‘’ʼ]/g, "'");
+  for (const [re, rep] of COOL) s = s.replace(re, rep);
+  s = s.replace(/\b[A-Z]{4,}\b/g, (w) => w.toLowerCase());
+  // tidy capitals at sentence starts
+  return s.replace(/(^|[.?!]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s{2,}/g, ' ');
+}
 
 export function createRewrite(els) {
-  const { input, mirror, bar, lbl, flags, when, feel, need, ask, out, copy } = els;
+  const { input, mirror, bar, lbl, flags, when, feel, need, ask, out, copy, cool, box, card } = els;
+  let lastLbl = '';
   function analyse() {
     // phone keyboards type curly apostrophes; match on a same-length copy with straight ones
     const text = input.value, norm = text.replace(/[‘’ʼ]/g, "'"), marks = [];
@@ -32,7 +55,14 @@ export function createRewrite(els) {
     mirror.innerHTML = html + esc(text.slice(at)) + '\n';
     const heat = Math.min(100, marks.reduce((s, k) => s + k.r.heat, 0));
     bar.style.left = heat + '%';
-    lbl.textContent = text.trim().length < 3 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
+    const L = text.trim().length < 3 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
+    if (L !== lastLbl) {
+      lbl.textContent = L;
+      if (L === 'Explosive' && lastLbl) { glitch(lbl); shake(box, 6, 360); }
+      else if (lastLbl && L === 'Cool') burstAt(lbl, { n: 14, speed: 6, colors: ['#9cc6e8', '#c8e6a0', '#fff'] });
+      lastLbl = L;
+    }
+    if (cool) cool.disabled = !marks.length;
     const groups = new Map();
     for (const k of marks) { const g = groups.get(k.r.tag) || { r: k.r, words: new Set() }; g.words.add(k.txt.trim()); groups.set(k.r.tag, g); }
     flags.innerHTML = [...groups.values()].slice(0, 5)
@@ -56,12 +86,57 @@ export function createRewrite(els) {
     const tidy = (v) => { v = v.trim().replace(/[.?!]+$/, ''); return /^(When|You|Your|The|My|We|It|There|This|That|Our|Please|Could|Would|Can|Will|Maybe|Just|Let|Tell|Ask|Give|Take|Try|Talk|Text|Call|Help|Check)\b/.test(v) ? v[0].toLowerCase() + v.slice(1) : v; };
     const w = tidy(when.value).replace(/^when\s+/i, ''), a = tidy(ask.value).replace(/^(would|could|can|will) you\s+/i, '').replace(/^please\s+/i, '');
     const f = join([...pick.feel].sort().map((i) => FEEL[i][0])), n = join([...pick.need].sort().map((i) => NEED[i][0]));
-    out.textContent = `When ${w || '…'}, I felt ${f}, because I need ${n}. Would you ${a || '…'}?`;
+    const txt = `When ${w || '…'}, I felt ${f}, because I need ${n}. Would you ${a || '…'}?`;
+    if (animate) typewriter(out, txt, { cps: 140 }); else out.textContent = txt;
+    out.dataset.full = txt;
     out.dataset.ready = w && a ? '1' : '';
   }
-  [when, ask].forEach((i) => i.addEventListener('input', build));
+  let animate = false;
+  [when, ask].forEach((i) => i.addEventListener('input', () => { animate = false; build(); }));
+  [feel, need].forEach((el) => el.addEventListener('click', () => { animate = true; }, true));
   build();
+
+  /* one-tap cool down: marks turn green, then the sentence retypes itself, temperature falling */
+  cool?.addEventListener('click', () => {
+    const from = input.value, to = coolText(from);
+    if (to === from) return;
+    box.classList.add('cooling'); cool.disabled = true;
+    setTimeout(() => {
+      box.classList.remove('cooling');
+      let i = 0; const step = Math.max(1, Math.round(to.length / 70));
+      const id = setInterval(() => {
+        i = Math.min(to.length, i + step);
+        // the cool version overwrites the hot one from left to right
+        input.value = to.slice(0, i) + from.slice(Math.round(i * from.length / to.length));
+        analyse();
+        if (i >= to.length) { clearInterval(id); input.value = to; analyse(); }
+      }, 16);
+    }, 650);
+  });
+
+  /* save the built sentence as a shareable card */
+  card?.addEventListener('click', async () => {
+    if (!out.dataset.ready) { copy.click(); return; }
+    await document.fonts.load('800 60px Panchang'); await document.fonts.load('600 40px Switzer');
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 1080, 1350); bg.addColorStop(0, '#fbf7ef'); bg.addColorStop(1, '#efe6d6'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    const flower = (x, y, r, col, n = 6) => { g.save(); g.translate(x, y); g.fillStyle = col; for (let k = 0; k < n; k++) { g.rotate(Math.PI * 2 / n); g.beginPath(); g.ellipse(0, -r * .55, r * .3, r * .55, 0, 0, 7); g.fill(); } g.fillStyle = '#f7d046'; g.beginPath(); g.arc(0, 0, r * .22, 0, 7); g.fill(); g.restore(); };
+    g.save(); g.shadowColor = 'rgba(60,30,10,.25)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
+    flower(930, 160, 120, '#ff4a1c', 7); flower(150, 1200, 110, '#f6b8c2'); flower(1010, 1150, 70, '#b9a5e8', 5); flower(70, 240, 60, '#9cc6e8', 5); g.restore();
+    g.fillStyle = '#171412'; g.font = '800 54px Panchang'; g.fillText('UNSAID', 90, 150);
+    g.fillStyle = '#6e675e'; g.font = '500 28px Switzer'; g.fillText('Something I want to say, kindly', 92, 200);
+    g.font = '600 58px Switzer'; g.fillStyle = '#171412';
+    const words = out.dataset.full.split(' '); const lines = []; let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > 860 && line) { lines.push(line); line = w; } else line = t; }
+    lines.push(line);
+    const y0 = 675 - lines.length * 40;
+    g.fillStyle = '#ff4a1c'; g.font = '800 180px Panchang'; g.fillText('“', 76, y0 - 10);
+    g.fillStyle = '#171412'; g.font = '600 58px Switzer'; lines.forEach((l, k) => g.fillText(l, 92, y0 + 60 + k * 80));
+    g.fillStyle = '#6e675e'; g.font = '500 26px Switzer'; g.fillText('unsaid-orcin.vercel.app', 92, 1270);
+    const a = document.createElement('a'); a.download = 'unsaid-card.png'; a.href = c.toDataURL('image/png'); a.click();
+    card.textContent = 'Saved'; burstAt(card, { n: 16, speed: 7 }); setTimeout(() => { card.textContent = 'Save as a card'; }, 1600);
+  });
   copy.addEventListener('click', async () => {
     if (!out.dataset.ready) { const miss = !when.value.trim() ? when : ask; miss.focus(); miss.classList.add('nudge'); setTimeout(() => miss.classList.remove('nudge'), 700); copy.textContent = 'Fill in the blanks first'; setTimeout(() => { copy.textContent = 'Copy it'; }, 1600); return; }
-    try { await navigator.clipboard.writeText(out.textContent); copy.textContent = 'Copied'; } catch (e) { copy.textContent = 'Select and copy it'; } setTimeout(() => { copy.textContent = 'Copy it'; }, 1600); });
+    try { await navigator.clipboard.writeText(out.dataset.full || out.textContent); copy.textContent = 'Copied'; burstAt(copy, { n: 12, speed: 6 }); } catch (e) { copy.textContent = 'Select and copy it'; } setTimeout(() => { copy.textContent = 'Copy it'; }, 1600); });
 }
