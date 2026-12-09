@@ -1,7 +1,9 @@
 // Practice: a short branching conversation. Each choice moves the other person's trust and
 // defensiveness; their face (an SVG rig) reacts, and their eyes follow your cursor.
 // Replies depend on how the conversation is going, so the same line can land differently.
-import { shake, glitch, burstAt, countUp } from './fx.js';
+import { burstAt, countUp, sting } from './fx.js';
+import { sfx } from './sound.js';
+import { story } from './story.js';
 const SCEN = [
   { k: 'Flatmate', who: 'Sam, your flatmate', title: 'Rent is late again', open: 'Sam is in the kitchen, scrolling. The rent was due four days ago. Again.',
     turns: [
@@ -161,25 +163,59 @@ function faceRig(svg) {
   return { set(t, d) { st.tt = t; st.td = d; } };
 }
 
+// A conversation built from your own sentence. The other person's lines are generic on purpose:
+// the point is to hear your words land, then practise the two moments that usually go wrong.
+function yours(st) {
+  const who = (st.to || 'them').replace(/^my\s+/i, ''), Who = who[0].toUpperCase() + who.slice(1);
+  const line = st.cooled || st.s, raw = st.s;
+  return { k: 'Yours', who: Who, title: `What you want to tell ${who}`, mine: true,
+    open: `This one is yours. You've found a quiet moment with ${who}. Nothing is at stake here; try it a few ways.`,
+    turns: [
+      { them: { warm: 'Hey, you. What\'s up?', mid: 'Hi. Everything okay?', cold: 'What is it now?' },
+        opts: [
+          { t: `Can I tell you something that's been on my mind? It matters to me, and I'd rather say it than keep carrying it.`, d: [15, -8], n: 'You asked first, and said why. That gives them a second to get ready to listen.' },
+          { t: raw, d: raw === line ? [2, 6] : [-6, 16], n: raw === line ? 'Straight in. Honest, but they had no warning.' : 'That\'s the first draft, the hot one. True, but it arrives like a punch.' },
+          { t: 'Nothing. Never mind.', d: [-6, 2], n: 'The moment passes, and the sentence goes back in your pocket.' } ] },
+      { them: { warm: 'Of course. Go on, I\'m listening.', mid: 'Okay… what is it?', cold: 'Right. Go on then.' },
+        opts: [
+          { t: line, d: [18, -6], n: 'Your words, said calmly. This is the part you came here to practise.' },
+          { t: 'It\'s just… you know what you did.', d: [-10, 18], n: 'Making them guess turns your feeling into a quiz they can fail.' },
+          { t: `It's probably stupid, but… ${line.charAt(0).toLowerCase() + line.slice(1)}`, d: [6, 2], n: 'The words are right. "Probably stupid" tells them it\'s okay not to take it seriously.' } ] },
+      { them: { warm: 'I didn\'t know you felt like that. I\'m really glad you told me.', mid: 'Oh. I… didn\'t realise.', cold: 'That\'s not fair. You don\'t know what it\'s been like for me.' },
+        opts: [
+          { t: 'Thank you for hearing it. Can we work out together what happens next?', d: [18, -14], n: 'You stayed on the same side of the table, whatever they said.' },
+          { t: 'See? This is exactly why I never tell you anything.', d: [-16, 24], n: 'Their first reaction isn\'t their last. Give it a moment before you answer it.' },
+          { t: 'Forget I said anything.', d: [-8, 4], n: 'Taking it back now teaches you both that it wasn\'t safe to say.' } ] },
+    ],
+    end: { good: `That's how it can go. ${Who} heard you. The real conversation won't follow this script, but you now know your first line and how to stay calm.`,
+           mid: 'Not bad. Try again and see what changes when you ask first and say your line plainly.',
+           bad: 'It slipped away this time, which is exactly why you rehearse. Try it again.' } };
+}
+
 export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who, stage, onWin }) {
   const rig = faceRig(face);
+  let list = [...SCEN];
   let sc = null, turn = 0, trust = 50, def = 30, score = 0, sid = 0;
   // timers belong to one run of a conversation; switching scenario mid-reply cancels them
   const later = (fn, ms) => { const id = sid; setTimeout(() => { if (id === sid) fn(); }, ms); };
-  SCEN.forEach((s, i) => { const b = document.createElement('button'); b.innerHTML = `<b>${s.k}</b> · ${s.title}`; b.onclick = () => start(i); scenBar.append(b); });
+  function tabs() {
+    scenBar.innerHTML = '';
+    list.forEach((s, i) => { const b = document.createElement('button'); b.innerHTML = `<b>${s.k}</b> · ${s.title}`; if (s.mine) b.className = 'mine'; b.onclick = () => start(i); scenBar.append(b); });
+  }
   function meters() { mTrust.style.width = trust + '%'; mDef.style.width = def + '%'; rig.set(trust / 100, def / 100); }
   const mood = () => (trust - def > 30 ? 'warm' : trust - def < -5 ? 'cold' : 'mid');
   function msg(cls, html) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = html; log.append(d); return d; }
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   function start(i) {
-    sid++; sc = SCEN[i]; turn = 0; trust = 50; def = 30; score = 0; meters();
+    sid++; sc = list[i]; turn = 0; trust = 50; def = 30; score = 0; meters();
     [...scenBar.children].forEach((b, k) => b.classList.toggle('on', k === i));
-    who.textContent = sc.who; log.innerHTML = ''; msg('note', sc.open);
+    who.textContent = sc.who; log.innerHTML = ''; msg('note', esc(sc.open));
     them();
   }
   function them() {
     const t = sc.turns[turn]; opts.innerHTML = '';
     const typing = msg('them typing', '…');
-    later(() => { typing.classList.remove('typing'); typing.textContent = t.them[mood()]; showOpts(); }, 700);
+    later(() => { typing.classList.remove('typing'); typing.textContent = t.them[mood()]; sfx.pop(); showOpts(); }, 700);
   }
   function showOpts() {
     const t = sc.turns[turn];
@@ -187,12 +223,12 @@ export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who, st
     order.forEach((i) => { const o = t.opts[i]; const b = document.createElement('button'); b.textContent = o.t; b.onclick = () => choose(o); opts.append(b); });
   }
   function choose(o) {
-    opts.innerHTML = ''; const mine = msg('you', o.t);
+    opts.innerHTML = ''; const mine = msg('you', esc(o.t));
     trust = clamp(trust + o.d[0], 0, 100); def = clamp(def + o.d[1], 0, 100); score += o.d[0] - o.d[1] * 0.5; meters();
     const good = o.d[0] >= 10, bad = o.d[1] >= 15;
-    const note = msg('note', `<b style="--c:${good ? '#7fd0a0' : bad ? '#ff4a1c' : '#f7d046'}">${good ? 'Landed well.' : bad ? 'That raised the temperature.' : 'Hmm.'}</b> ${o.n}`);
-    if (good) setTimeout(() => burstAt(mine, { n: 18, speed: 7, colors: ['#7fd0a0', '#f3efe8', '#f7d046', '#9cc6e8'] }), 120);
-    if (bad) { shake(stage, 12, 480); glitch(note.firstElementChild, 600); stage.classList.add('bad'); setTimeout(() => stage.classList.remove('bad'), 900); }
+    msg('note', `<b style="--c:${good ? '#7fd0a0' : bad ? '#ff4a1c' : '#f7d046'}">${good ? 'Landed well.' : bad ? 'That stung.' : 'Hmm.'}</b> ${o.n}`);
+    if (good) { sfx.good(); setTimeout(() => burstAt(mine, { n: 18, speed: 7, colors: ['#7fd0a0', '#f3efe8', '#f7d046', '#9cc6e8'] }), 120); }
+    if (bad) { sfx.sting(); sting(stage); }
     turn++;
     if (turn < sc.turns.length) later(them, 600);
     else later(end, 700);
@@ -200,19 +236,27 @@ export function createPractice({ scenBar, face, log, opts, mTrust, mDef, who, st
   function end() {
     const band = trust - def > 30 ? 'good' : trust - def < -5 ? 'bad' : 'mid';
     const d = document.createElement('div'); d.className = 'pr-end';
-    d.innerHTML = `${band === 'good' ? '<div class="badge-mini"></div>' : ''}<h4>${band === 'good' ? 'That went well.' : band === 'mid' ? 'It went okay.' : 'That one got away from you.'}</h4><p>${sc.end[band]}</p>
+    d.innerHTML = `${band === 'good' ? '<div class="badge-mini"></div>' : ''}<h4>${band === 'good' ? 'That went well.' : band === 'mid' ? 'It went okay.' : 'That one got away from you.'}</h4><p>${esc(sc.end[band])}</p>
       <div class="pr-score"><b>0</b><span>trust ${trust}% · defensiveness ${def}%</span></div>`;
     log.append(d);
     const pts = clamp(Math.round(50 + (trust - def) * .6), 0, 100);
     countUp(d.querySelector('.pr-score b'), pts, { ms: 1300, fmt: (v) => Math.round(v) + '/100' });
     if (band === 'good') {
+      sfx.win();
       import('./metal.js').then(({ metalBadge }) => metalBadge(d.querySelector('.badge-mini')));
       setTimeout(() => burstAt(d, { petals: true, n: 26, speed: 9 }), 200);
-      onWin?.(sc.who.split(',')[0]);
-    } else if (band === 'bad') shake(stage, 8, 400);
-    const again = document.createElement('button'); again.className = 'again'; again.textContent = 'Try it again'; again.onclick = () => start(SCEN.indexOf(sc));
-    const next = document.createElement('button'); next.textContent = 'Try a different conversation →'; next.onclick = () => start((SCEN.indexOf(sc) + 1) % SCEN.length);
+      onWin?.(sc.who.split(',')[0], !!sc.mine);
+    }
+    const again = document.createElement('button'); again.className = 'again'; again.textContent = 'Try it again'; again.onclick = () => start(list.indexOf(sc));
+    const next = document.createElement('button'); next.textContent = 'Try a different conversation →'; next.onclick = () => start((list.indexOf(sc) + 1) % list.length);
     opts.append(again, next);
   }
-  start(0);
+  // your own conversation goes first whenever there is one
+  let lastKey = '';
+  story.on((st) => {
+    const key = st.to && st.s ? st.to + '|' + st.s + '|' + (st.cooled || '') : '';
+    if (key === lastKey && sc) return; lastKey = key;
+    list = key ? [yours(st), ...SCEN] : [...SCEN];
+    tabs(); start(0);
+  });
 }

@@ -115,3 +115,9 @@ export function magnetic(el, strength = .25) {
   el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); el.style.translate = `${(e.clientX - r.left - r.width / 2) * strength}px ${(e.clientY - r.top - r.height / 2) * strength}px`; });
   el.addEventListener('pointerleave', () => { el.style.translate = ''; });
 }
+
+/** Sting: a gentle recoil and a soft red wash, instead of a shake. */
+export function sting(el) {
+  el.classList.remove('stung'); void el.offsetWidth; el.classList.add('stung');
+  clearTimeout(el._st); el._st = setTimeout(() => el.classList.remove('stung'), 1100);
+}

@@ -30,9 +30,12 @@
   <a class="brand" href="#top" aria-label="Unsaid, back to top"><i class="brand-mark"></i>Unsaid</a>
   <nav class="nav-pill" id="navPill" aria-label="Sections">
     <span class="nav-blob" id="navBlob"></span>
-    <a href="#weight">Weight</a><a href="#wall">Wall</a><a href="#moves">Moves</a><a href="#rewrite">Rewrite</a><a href="#practice">Practise</a><a href="#breathe">Breathe</a>
+    <a href="#begin">Yours</a><a href="#wall">Wall</a><a href="#moves">Moves</a><a href="#rewrite">Rewrite</a><a href="#practice">Practise</a><a href="#breathe">Breathe</a><a href="#outro">Say it</a>
   </nav>
-  <a class="nav-cta" id="navCta" href="#rewrite"><span>Say it better</span></a>
+  <div class="nav-right">
+    <button class="snd" id="sndBtn" type="button" aria-pressed="false" aria-label="Sound"><i></i><i></i><i></i><i></i></button>
+    <a class="nav-cta" id="navCta" href="#begin"><span>Start with yours</span></a>
+  </div>
   <div class="progress" aria-hidden="true"><i id="progress"></i></div>
 </header>
 
@@ -46,10 +49,32 @@
     <div class="hero-foot">
       <p>A field guide to the conversations<br>nobody taught us how to have.</p>
       <p class="hero-hint"><span class="m-fine">Move through the flowers. Click to scatter them.</span><span class="m-touch">Drag through the flowers. Tap to scatter them.</span></p>
-      <p>Prompt 03<br>What nobody taught us</p>
+      <p class="hero-ask">Who haven't you told?<br><span class="rot-slot" id="heroRot">Mum</span></p>
     </div>
-    <a class="scroll-cue" href="#weight" aria-label="Scroll to begin"><i></i></a>
+    <a class="scroll-cue" href="#begin" aria-label="Scroll to begin"><i></i></a>
   </section>
+
+  <!-- 00 YOURS: the sentence that travels with you through the site -->
+  <section id="begin" class="begin">
+    <div class="begin-in">
+      <span class="idx">(00) Yours</span>
+      <h2 class="begin-q" id="beginQ">Who haven't you said it to?</h2>
+      <div class="begin-people" id="beginPeople" role="radiogroup" aria-label="Who it's for"></div>
+      <div class="begin-write" id="beginWrite">
+        <label for="beginInput" class="sr">What you haven't said</label>
+        <textarea id="beginInput" maxlength="140" rows="2"></textarea>
+        <div class="begin-ph" id="beginPh" aria-hidden="true"></div>
+      </div>
+      <div class="begin-actions">
+        <button class="bloom" id="beginGo" type="button">Carry it with you</button>
+        <a href="#weight" class="begin-skip" id="beginSkip">Just look around first</a>
+      </div>
+      <p class="begin-note">It stays in this browser. Nothing is sent anywhere. Every section after this works with your sentence.</p>
+    </div>
+  </section>
+
+  <!-- the note you carry: follows you down the page -->
+  <button class="carry" id="carry" type="button" hidden><small id="carryTo">To Mum</small><span id="carryText"></span></button>
 
   <!-- 01 WEIGHT: grid collage -->
   <section id="weight" class="weight">
@@ -64,6 +89,13 @@
       <div class="collage-say"><span id="sayText">I'm sorry.</span></div>
       <p class="collage-cred" id="collageCred"></p>
     </div>
+  </section>
+
+  <div class="velocity" id="velocity" aria-hidden="true"></div>
+
+  <section class="fall" id="fall">
+    <p class="fall-lbl"><span class="idx">Unsaid words get heavy.</span><span id="fallHint">Push them around. They don't get lighter on their own.</span></p>
+    <div class="fall-mount" id="fallMount"></div>
   </section>
 
   <!-- 02 WALL: 3D field of unsent notes (react-three-fiber) -->
@@ -84,6 +116,10 @@
       </form>
       <div class="wall-loading" id="wallLoading">Unfolding notes…</div>
     </div>
+  </section>
+
+  <section class="manifesto" id="manifesto">
+    <div id="manifestoMount"></div>
   </section>
 
   <!-- 03 MOVES: warped grid, pinned -->
@@ -126,7 +162,7 @@
         <label>Would you <input id="bAsk" value="check with me before we commit to things"></label>
         <div class="rw-out">
           <p id="rwOut"></p>
-          <div class="rw-actions"><button id="rwCopy">Copy it</button><button id="rwCard" class="ghost">Save as a card</button></div>
+          <div class="rw-actions"><button id="rwUse">Keep this version</button><button id="rwCopy" class="ghost">Copy</button><button id="rwCard" class="ghost">Save as a card</button></div>
         </div>
       </div>
     </div>
@@ -162,7 +198,7 @@
     <div class="br-ui">
       <div class="br-head">
         <span class="idx">(06) Breathe</span>
-        <h2 class="split">Before you say it, breathe.</h2>
+        <h2 id="brTitle">Before you say it, breathe.</h2>
         <p>Your body treats a hard conversation like a threat. A minute of slow breathing tells it you're safe, and you'll sound like it.</p>
       </div>
       <div class="br-center" aria-live="polite">
@@ -178,21 +214,28 @@
         <button class="br-go" id="brGo"><span>Start</span></button>
         <div class="br-meta"><span>Breaths</span><b id="brCount">0</b><span>/ 6</span></div>
       </div>
-      <a class="br-next" id="brNext" href="#outro">You're ready. Go say it <i>→</i></a>
+      <a class="br-next" id="brNext" href="#outro"><span id="brNextTxt">You're ready. Go say it</span> <i>→</i></a>
     </div>
   </section>
 
   <footer class="outro" id="outro">
+    <div class="splash" id="splash" aria-hidden="true"></div>
     <canvas id="flOutro"></canvas>
     <div class="outro-in">
       <div class="badge-slot" id="badgeSlot" hidden>
-        <div class="badge" id="badge"></div>
+        <div class="badge-wrap"><div class="badge" id="badge"></div><div class="badge-ring" id="badgeRing"></div></div>
         <p><b>You practised it.</b><span id="badgeTxt"></span></p>
       </div>
       <h2 class="kinetic" id="outroTitle">Say it kindly.<br>Say it soon.</h2>
-      <div class="planted"><button class="bloom" id="bloomBtn">Plant one for the thing you'll say</button><span><b id="plantCount">0</b> planted here</span></div>
+      <p class="outro-q" id="outroQ">So. What will you do with it?</p>
+      <div class="choices" id="choices">
+        <article class="choice" id="chSend"><span class="idx">A</span><h3>Say it now</h3><div class="ch-mount" id="mSend"></div></article>
+        <article class="choice" id="chPromise"><span class="idx">B</span><h3>Pick a day</h3><div class="ch-mount" id="mTicket"></div></article>
+        <article class="choice" id="chLet"><span class="idx">C</span><h3>Let it go</h3><div class="ch-mount" id="mShred"></div></article>
+      </div>
+      <div class="planted"><button class="bloom" id="bloomBtn">Plant one for the thing you'll say</button><span><b id="plantCount">0</b> planted here</span><button class="ghost-link" id="restart" type="button">Start over with someone else</button></div>
       <div class="credits">
-        <p>Portraits (public domain, via Wikimedia Commons): Vermeer, <i>Girl with a Pearl Earring</i> and <i>The Milkmaid</i>; Leonardo, <i>Mona Lisa</i>; Van Gogh, <i>Self-Portrait</i> (1887); Rembrandt, <i>Self-Portrait</i>; Guillermo Kahlo, portrait of Frida Kahlo (1932). Built with react-three-fiber, ShaderGradient, Paper Shaders and ideas from liquid-glass-js.</p>
+        <p>Portraits (public domain, via Wikimedia Commons): Vermeer, <i>Girl with a Pearl Earring</i> and <i>The Milkmaid</i>; Leonardo, <i>Mona Lisa</i>; Van Gogh, <i>Self-Portrait</i> (1887); Rembrandt, <i>Self-Portrait</i>; Guillermo Kahlo, portrait of Frida Kahlo (1932). Built with GSAP, React Bits, react-three-fiber, ShaderGradient, Paper Shaders and ideas from liquid-glass-js.</p>
         <p>Not therapy. If a conversation feels unsafe, talk to someone you trust or a local support line first.</p>
       </div>
     </div>

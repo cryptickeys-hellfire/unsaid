@@ -1,7 +1,9 @@
 // Rewrite: live "temperature" of a sentence. Phrases that tend to escalate an argument are
 // highlighted in place (mirror layer behind the textarea), explained, and scored.
 // A builder on the right assembles a calmer version: when … I felt … because I need … would you …?
-import { glitch, shake, burstAt, typewriter } from './fx.js';
+import { burstAt, typewriter } from './fx.js';
+import { sfx } from './sound.js';
+import { story } from './story.js';
 const RULES = [
   { re: /\byou (always|never)\b/gi, tag: 'Absolute', heat: 22, c: '#ffb199', tip: 'Absolutes invite a counter-example, and then you argue about the example. Name one specific time instead.' },
   { re: /\b(always|never|every single time|constantly)\b/gi, tag: 'Absolute', heat: 10, c: '#ffb199', tip: 'Is it really every time? One concrete example is harder to dismiss.' },
@@ -22,9 +24,13 @@ const NEED = [['to be consulted', '#f7d046'], ['some reliability', '#9cc6e8'], [
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // "Cool it down": swap each heated pattern for a calmer phrasing (order matters: longest first)
 const COOL = [
+  [/\bwhy do you always\b/gi, "can we talk about why you often"],
   [/\byou('re| are) (so |such an? |being )?(lazy|selfish|useless|stupid|careless|rude|annoying|impossible|ridiculous|childish|immature|crazy|toxic|dramatic)\b/gi, 'I felt let down'],
   [/\byou (always |never |constantly )?make me feel\b/gi, 'I feel'], [/\byou (always |never )?made me feel\b/gi, 'I felt'], [/\byou (always )?make me\b|\byou made me\b/gi, 'I end up'],
   [/\bwhy (can't|cant|don't|dont) you\b/gi, 'could you'], [/\bwhy (won't|wont) you\b/gi, 'would you'], [/\bwhy do you\b/gi, 'I wonder why you'],
+  // past tense: "you never asked" -> "I wish you had asked"
+  [/\byou never (came|saw|did|went|gave|took|knew|wrote|ate|said|told|heard|felt|thought|meant|made|kept|let|put|got|forgot|spoke|stood|\w+ed)\b/gi,
+    (m, v) => 'I wish you had ' + ({ came: 'come', saw: 'seen', did: 'done', went: 'gone', gave: 'given', took: 'taken', knew: 'known', wrote: 'written', ate: 'eaten', forgot: 'remembered', spoke: 'spoken' }[v.toLowerCase()] || v)],
   [/\byou never\b/gi, "sometimes it feels like you don't"], [/\byou always\b/gi, 'it often feels like you'],
   [/\bevery single time\b/gi, 'a few times'], [/\bconstantly\b/gi, 'often'], [/\balways\b/gi, 'often'], [/\bnever\b/gi, 'rarely'],
   [/\b(your fault)\b/gi, 'been hard for me'], [/\byou ruined\b/gi, 'I was upset about'], [/\bbecause of you\b/gi, 'after what happened'], [/\bthanks to you\b/gi, 'after what happened'],
@@ -58,7 +64,7 @@ export function createRewrite(els) {
     const L = text.trim().length < 3 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
     if (L !== lastLbl) {
       lbl.textContent = L;
-      if (L === 'Explosive' && lastLbl) { glitch(lbl); shake(box, 6, 360); }
+      if (L === 'Explosive' && lastLbl) { box.classList.remove('flare'); void box.offsetWidth; box.classList.add('flare'); sfx.sting(); }
       else if (lastLbl && L === 'Cool') burstAt(lbl, { n: 14, speed: 6, colors: ['#9cc6e8', '#c8e6a0', '#fff'] });
       lastLbl = L;
     }
@@ -70,6 +76,13 @@ export function createRewrite(els) {
       (text.trim().length > 3 ? '<li style="--mk:#c8e6a0"><b>Clear</b><span>Nothing here that usually starts a fight. Read it out loud once before you send it.</span></li>' : '');
   }
   input.addEventListener('input', analyse);
+  // your sentence arrives here from the start of the page
+  let seeded = '';
+  story.on((st) => {
+    if (!st.s || st.s === seeded) return; seeded = st.s;
+    input.value = st.cooled || st.s; analyse();
+    els.mine && (els.mine.hidden = false);
+  });
   input.addEventListener('scroll', () => { mirror.scrollTop = input.scrollTop; });
   analyse();
 
@@ -109,12 +122,20 @@ export function createRewrite(els) {
         // the cool version overwrites the hot one from left to right
         input.value = to.slice(0, i) + from.slice(Math.round(i * from.length / to.length));
         analyse();
-        if (i >= to.length) { clearInterval(id); input.value = to; analyse(); }
+        if (i >= to.length) { clearInterval(id); input.value = to; analyse(); sfx.cool(); if (story.has()) story.set({ cooled: to }); }
       }, 16);
     }, 650);
   });
 
   /* save the built sentence as a shareable card */
+  /* keep the built version as the line you'll actually say */
+  els.use?.addEventListener('click', () => {
+    if (!out.dataset.ready) { [when, ask].find((i) => !i.value.trim())?.focus(); return; }
+    story.set({ cooled: out.dataset.full });
+    els.use.textContent = 'Kept. It goes with you'; sfx.good(); burstAt(els.use, { n: 14, speed: 6 });
+    setTimeout(() => { els.use.textContent = 'Keep this version'; }, 1800);
+  });
+
   card?.addEventListener('click', async () => {
     if (!out.dataset.ready) { copy.click(); return; }
     await document.fonts.load('800 60px Panchang'); await document.fonts.load('600 40px Switzer');

@@ -33,7 +33,7 @@ function frontTexture(n, i, mine) {
   // tape
   g.save(); g.translate(TW / 2, 10); g.rotate((rnd(i) - .5) * .2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(-60, -14, 120, 34); g.restore();
   g.fillStyle = mine ? '#ff4a1c' : 'rgba(23,20,18,.55)'; g.font = '700 20px Switzer, Arial'; g.letterSpacing = '2px';
-  g.fillText(mine ? 'YOURS · UNSENT' : `TO: ${n.to.toUpperCase()}`, 36, 70); g.letterSpacing = '0px';
+  g.fillText(mine ? (n.to ? n.to.toUpperCase() + ' · YOURS' : 'YOURS · UNSENT') : `TO: ${n.to.toUpperCase()}`, 36, 70); g.letterSpacing = '0px';
   let size = 44, lines;
   do { g.font = `600 ${size}px Switzer, Arial`; lines = wrap(g, n.s, TW - 72); size -= 2; } while (lines.length > 4 && size > 26);
   g.fillStyle = '#171412';
@@ -71,7 +71,7 @@ const CURLS = [0, 1, 2].map((k) => {
 });
 
 /* ---------- a note ---------- */
-function Note({ n, i, mine, pos, born, onFlip }) {
+function Note({ n, i, mine, pos, born, onFlip, scale = 1 }) {
   const g = useRef(), flipper = useRef(), back = useRef();
   const front = useMemo(() => frontTexture(n, i, mine), [n, i, mine]);
   const st = useRef({ rot: 0, vel: 0, target: 0, s: born ? 0 : 1, sv: 0, hover: 0, flipped: false });
@@ -85,7 +85,7 @@ function Note({ n, i, mine, pos, born, onFlip }) {
     const o = g.current;
     o.position.set(pos[0], pos[1] + Math.sin(t * .6 + i) * .06, pos[2] + s.hover * .3);
     o.rotation.set(Math.sin(t * .4 + i * 2) * .05, pos[3] + Math.sin(t * .3 + i) * .06, pos[4]);
-    o.scale.setScalar(Math.max(.001, s.s));
+    o.scale.setScalar(Math.max(.001, s.s) * scale);
     flipper.current.rotation.y = s.rot;
   });
   const click = (e) => {
@@ -143,7 +143,7 @@ function Plane({ flight, onLand }) {
   });
   return (
     <Trail width={.7} length={7} color="#ff4a1c" attenuation={(w) => w * w} decay={1}>
-      <mesh ref={ref} geometry={planeGeo}>
+      <mesh ref={ref} geometry={planeGeo} position={path.getPoint(0)}>
         <meshStandardMaterial color="#fffdf8" roughness={.6} side={THREE.DoubleSide} />
       </mesh>
     </Trail>
@@ -157,9 +157,11 @@ function layout(i, n, aspect) {
   const sx = Math.min(1.35, Math.max(.62, aspect * .9));
   return [Math.cos(a) * r * sx * 1.25, Math.sin(a) * r * .72, z, -Math.cos(a) * .18, (rnd(i + 9) - .5) * .28];
 }
-function Scene({ progress, api, onCount, onLand }) {
+function Scene({ progress, api, onCount, onLand, onFlip }) {
   const { camera, size } = useThree();
   const aspect = size.width / size.height;
+  // portrait phones: smaller notes so the nearest ones fit on screen
+  const noteScale = aspect < .8 ? .62 : aspect < 1.1 ? .8 : 1;
   const base = useMemo(() => {
     const n = size.width < 700 ? 24 : NOTES.length;
     return NOTES.slice(0, n).map((x, i) => ({ n: x, i, key: 'n' + i }));
@@ -171,17 +173,17 @@ function Scene({ progress, api, onCount, onLand }) {
   const pending = useRef([]);
   const all = useMemo(() => {
     const out = base.map((b) => ({ ...b, pos: layout(b.i, base.length, aspect) }));
-    mine.forEach((m, k) => out.push({ n: { s: m.s, b: "You wrote it down. That's the first step. Try the Rewrite tool below to find the words for saying it out loud." }, i: 100 + k, key: 'm' + m.t, mine: true, born: m.born, pos: m.pos || [(k % 2 ? 1 : -1) * (1.2 + (k % 3) * .5), .5 - (k % 3) * .55, 4.2 - k * 1.3, 0, (rnd(k) - .5) * .2] }));
+    mine.forEach((m, k) => out.push({ n: { s: m.s, to: m.to, b: "You wrote it down. That's the first step. Try the Rewrite tool below to find the words for saying it out loud." }, i: 100 + k, key: 'm' + m.t, mine: true, born: m.born, pos: m.pos || [(k % 2 ? 1 : -1) * (1.2 + (k % 3) * .5), .5 - (k % 3) * .55, 4.2 - k * 1.3, 0, (rnd(k) - .5) * .2] }));
     return out;
   }, [base, mine, aspect]);
   useEffect(() => { onCount(all.length); }, [all.length]);
   useEffect(() => {
-    api.add = (text) => {
+    api.add = (text, toLabel) => {
       const p = progress();
       const cz = lerpZ(p);
       const k = mine.length;
       const to = [(k % 2 ? 1 : -1) * (.9 + rnd(k) * .8), .2 + rnd(k + 3) * .6, cz - 7.5, 0, (rnd(k) - .5) * .2];
-      pending.current.push({ s: text, t: Date.now(), pos: to });
+      pending.current.push({ s: text, to: toLabel || '', t: Date.now(), pos: to });
       setFlight({ to: to.slice(0, 3), id: Date.now() });
     };
   }, [mine.length]);
@@ -203,7 +205,7 @@ function Scene({ progress, api, onCount, onLand }) {
     const v = pt.clone().project(state.camera);
     onLand((v.x + 1) / 2, (1 - v.y) / 2);
     setFlight(null);
-    if (m) setMine((list) => { const next = [...list, { ...m, born: true }].slice(-12); localStorage.setItem('unsaid-wall', JSON.stringify(next.map(({ s, t, pos }) => ({ s, t, pos })))); return next; });
+    if (m) setMine((list) => { const next = [...list, { ...m, born: true }].slice(-12); localStorage.setItem('unsaid-wall', JSON.stringify(next.map(({ s, to, t, pos }) => ({ s, to, t, pos })))); return next; });
   };
   return (
     <>
@@ -212,18 +214,18 @@ function Scene({ progress, api, onCount, onLand }) {
       <ambientLight intensity={1.1} />
       <directionalLight position={[3, 5, 6]} intensity={1.6} color="#fff6e8" />
       <directionalLight position={[-4, -2, 3]} intensity={.35} color="#ffd9e0" />
-      {all.map((a) => <Note key={a.key} n={a.n} i={a.i} mine={a.mine} pos={a.pos} born={a.born} />)}
+      {all.map((a) => <Note key={a.key} n={a.n} i={a.i} mine={a.mine} pos={a.pos} born={a.born} onFlip={onFlip} scale={noteScale} />)}
       {flight && <Plane key={flight.id} flight={flight} onLand={land} />}
     </>
   );
 }
 const lerpZ = (p) => 9 - p * (DEPTH - 2);
 
-export default function Wall({ progress, api, onCount, onLand, onReady, active }) {
+export default function Wall({ progress, api, onCount, onLand, onFlip, onReady, active }) {
   return (
     <Canvas dpr={[1, 1.75]} frameloop={active ? 'always' : 'never'} camera={{ fov: 45, near: .1, far: 60, position: [0, 0, 9] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }} onCreated={() => onReady?.()}>
-      <Scene progress={progress} api={api} onCount={onCount} onLand={onLand} />
+      <Scene progress={progress} api={api} onCount={onCount} onLand={onLand} onFlip={onFlip} />
     </Canvas>
   );
 }

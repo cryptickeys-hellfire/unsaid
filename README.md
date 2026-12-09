@@ -4,25 +4,24 @@
 
 **Live:** https://unsaid-orcin.vercel.app
 
-## What's in it
+## How it flows
 
-| Section | What you do | Under the hood |
-|---|---|---|
-| Intro | Watch (or tap to skip) | Kinetic letters flip and spin into the word, a count-up runs to 100, then red ink floods the screen and drains away: blobs merged through an SVG "goo" filter. Plays once per visit. |
-| Hero | Move through the flowers; click to scatter them | ~70 procedurally drawn paper-cut flowers on spring physics, layered in front of and behind the headline, with scroll parallax. A **liquid-glass lens** follows the cursor and refracts the flowers beneath it. |
-| 01 The weight | Hover the portrait | Six public-domain portraits cut into a 6×6 grid of 3D-flipping tiles, with a scrambling "unsaid sentence". |
-| 02 The wall | Scroll to fly through; click a note; write your own | A **react-three-fiber** tunnel of 36 curled paper notes: things people never said. Scrolling **zooms through** the tunnel and the mouse adds parallax. Click a note and it **flips** with a spring overshoot to show a kinder way it could have been said. Write your own and it folds into a paper plane that flies in with a **motion trail**, **bursts** and pops onto the wall (saved only on your device). |
-| 03 Four moves | Scroll; move the mouse | Four steps for any hard conversation. Each step opens with a **mask transition** from under your pointer, over a warped grid that relaxes as you progress. |
-| 04 Rewrite | Type what you want to say | Live "temperature" for a sentence, with 13 rules that flag absolutes, blame, labels and more. It **glitches** and shakes when the sentence turns Explosive. **Cool it down** rewrites hot phrases into calmer ones as you watch. A builder **typewrites** an I-statement you can copy or **save as an image card**. |
-| 05 Practise | Pick a scenario and choose replies | Five branching conversations: flatmate, manager, friend, parent and partner. Good replies burst; bad ones **shake** the stage and glitch the note. The ending **counts up** your score, and a well-handled conversation earns a **liquid-metal flower badge**. |
-| 06 Breathe | Pick a pattern, press Start | A **ShaderGradient** sphere that swells as you breathe in, ripples while you hold and settles as you breathe out. Patterns: Calm (4·6), Box (4·4·4·4) and Settle (4·7·8). Phase words are kinetic type. Phones get a light vibration on each phase. |
-| Outro | Click to plant | The kinetic title assembles letter by letter. Planting flowers bursts petals and counts your garden. If you earned the badge, it's waiting here. |
+You tell it one thing at the start: who you haven't said something to, and what. That sentence then travels through every section, so the site becomes a rehearsal of *your* conversation.
 
-The nav is a liquid-glass pill whose highlight slides to the current section. It turns dark over dark sections, hides as you scroll down and returns when you scroll up.
+| Section | What happens to your sentence |
+|---|---|
+| Hero | "Who haven't you told?" cycles through Mum, your best friend, your boss… (React Bits **RotatingText**). Scrolling away, the title rushes towards you and dissolves (GSAP ScrollTrigger). |
+| (00) Yours | Pick a person, write the sentence. Example sentences type themselves into the empty box (React Bits **TextType**). From here on, a small pinned note follows you down the page. |
+| (01) The weight | Portrait grid collage. Then a band of unsaid sentences that speeds up and skews with your scrolling (**ScrollVelocity**), and your own sentence falls word by word and piles up, heavy, with physics you can push around (**FallingText**, Matter.js). |
+| (02) The wall | Your note folds into a paper plane and flies onto a react-three-fiber wall of 36 things people never said. Flip any note for a kinder way to say it. |
+| Manifesto | A paragraph revealed word by word with blur as you scroll (**ScrollReveal**). |
+| (03) Four moves | Four steps for any hard conversation, each opening with a mask transition. |
+| (04) Rewrite | Your sentence is already here, with its temperature taken. **Cool it down** rewrites the hot phrases ("You never asked…" becomes "I wish you had asked…"). Keep the calmer version and it replaces the one you carry. |
+| (05) Practise | A conversation built from your sentence comes first, with your person's name and your calmer line as a reply. Five more scenarios after it. A bad reply stings (a soft red wash and a flinch, no screen shake); a good one blooms. Do well and you earn a liquid-metal badge with a spinning ring (**CircularText**). |
+| (06) Breathe | "Before you talk to Mum, breathe." A ShaderGradient orb swells and settles with Calm, Box or Settle breathing. |
+| Ending | "So. What will you do with it?" **Say it now**: slide to share or copy your words (**SlideCommit**). **Pick a day**: tear the ticket stub to save a calendar reminder (**TearTicket**). **Let it go**: feed the note through a shredder (**Shredder**). Red ink follows your cursor behind it all (**SplashCursor**). |
 
-### Effects used
-
-Zoom through, pop-in, liquid transition (ink intro), count-up, particles and bursts, mask transition, kinetic typography, shape morph (breathing orb), parallax, glitch, typewriter, motion trail, flip, liquid motion (metal badge, glass), line draw (scroll cue), overshoot springs, light sweep (glass buttons) and impact shake. All of them switch off under `prefers-reduced-motion`.
+Sound is synthesised live with Web Audio (paper rustles, chimes, a breathing drone) and is off until you switch it on in the nav. All motion respects `prefers-reduced-motion`. Everything you type stays in your browser's local storage; nothing is sent anywhere.
 
 ## Run it locally
 
@@ -33,7 +32,7 @@ npm run dev        # http://localhost:5520
 npm run build      # outputs dist/
 ```
 
-Heavy parts (three.js wall, shader orb, metal badge) are code-split and load only as you scroll near them. The first load is about 30 KB of gzipped JS.
+Heavy parts (three.js wall, shader orb, metal badge) are code-split and load only as you scroll near them. The first load is about 85 KB of gzipped JS (including GSAP).
 
 ## Deploy
 
@@ -44,7 +43,12 @@ Vercel picks up `vercel.json`: Vite framework, `npm run build`, output `dist`.
 ```
 index.html
 css/style.css, css/v2.css
-js/main.js            wiring, nav, hero, lazy loading
+js/main.js            wiring, GSAP scroll choreography, nav, hero, lazy loading
+js/story.js           the sentence you carry through the site
+js/sound.js           Web Audio sound design
+js/islands.jsx        React Bits text effects mounted into the page
+js/finale.jsx         the ending: say it, pick a day, let it go
+js/rb/                React Bits components
 js/intro.js           ink-flood intro
 js/fx.js              motion kit: burst, shake, glitch, typewriter, count-up, kinetic letters, pop-in
 js/glass.js           liquid-glass refraction (SVG displacement map baked from an SDF)
@@ -60,6 +64,8 @@ js/practice.js        conversation simulator + reactive face
 
 ## Libraries & credits
 
+- [GSAP](https://gsap.com) with ScrollTrigger and SplitText: scroll choreography, heading reveals, the hero exit and section transitions.
+- [React Bits](https://reactbits.dev) by David Haz (MIT + Commons Clause): RotatingText, TextType, ScrollVelocity, FallingText, ScrollReveal, CircularText, SlideCommit, TearTicket, Shredder and SplashCursor, kept in `js/rb/`. Built on [Motion](https://motion.dev) and [Matter.js](https://brm.io/matter-js/).
 - [react-three-fiber](https://github.com/pmndrs/react-three-fiber) and [drei](https://github.com/pmndrs/drei) (MIT), with [three.js](https://threejs.org): the wall.
 - [ShaderGradient](https://github.com/ruucm/shadergradient) (MIT): the breathing orb. A small shim in `js/breathe/mount.jsx` restores shader chunks it expects from older three.js.
 - [Paper Shaders](https://github.com/paper-design/shaders) liquid metal, the engine behind [liquid-logo](https://github.com/paper-design/liquid-logo): the badge.
