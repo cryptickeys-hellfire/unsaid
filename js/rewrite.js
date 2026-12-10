@@ -4,75 +4,33 @@
 import { burstAt, typewriter } from './fx.js';
 import { sfx } from './sound.js';
 import { story } from './story.js';
-const RULES = [
-  { re: /\byou (always|never)\b/gi, tag: 'Absolute', heat: 22, c: '#ffb199', tip: 'Absolutes invite a counter-example, and then you argue about the example. Name one specific time instead.' },
-  { re: /\b(always|never|every single time|constantly)\b/gi, tag: 'Absolute', heat: 10, c: '#ffb199', tip: 'Is it really every time? One concrete example is harder to dismiss.' },
-  { re: /\byou make me( feel)?\b|\byou made me( feel)?\b/gi, tag: 'Blame', heat: 18, c: '#ff8a7a', tip: 'Hands them responsibility for your feelings. Try "I felt … when …".' },
-  { re: /\bwhy (can't|cant|don't|dont|won't|wont|do) you\b/gi, tag: 'Accusing question', heat: 16, c: '#ffc56b', tip: 'Sounds like a question, works like an accusation. Make it a request: "Could you…?"' },
-  { re: /\b(your fault|you ruined|because of you|thanks to you)\b/gi, tag: 'Blame', heat: 22, c: '#ff8a7a', tip: 'Fault-finding makes people defend, not listen. Describe what happened and how it affected you.' },
-  { re: /\b(calm down|you're overreacting|youre overreacting|overreacting|too sensitive|relax)\b/gi, tag: 'Dismissive', heat: 24, c: '#d6b4ff', tip: 'Telling someone how to feel almost always makes them feel it more.' },
-  { re: /\b(whatever|i don'?t care)\b|\bfine\.(?=\s|$)/gi, tag: 'Shutting down', heat: 14, c: '#a9d4ff', tip: 'Ends the conversation without ending the problem. If you need a break, say so: "Can we pick this up tonight?"' },
-  { re: /\b(obviously|clearly|of course you)\b/gi, tag: 'Condescending', heat: 12, c: '#ffe08a', tip: 'Implies they\'re slow for not seeing it. Drop it; the sentence works without it.' },
-  { re: /\byou('re| are) (so |such an? |being )?(lazy|selfish|useless|stupid|careless|rude|annoying|impossible|ridiculous|childish|immature|crazy|toxic|dramatic)\b/gi, tag: 'Label', heat: 28, c: '#ff7a6b', tip: 'Labels a person, not an action. Nobody agrees to be "lazy", but they can agree the dishes stayed in the sink.' },
-  { re: /\byou should(n't| not)?\b/gi, tag: 'Should', heat: 8, c: '#c8e6a0', tip: '"Should" sounds like a verdict. "I\'d like…" or "Would you…" lands as a wish.' },
-  { re: /\b(everyone|nobody|no one) (thinks|says|agrees|likes)\b/gi, tag: 'Generalising', heat: 10, c: '#b6e3d4', tip: 'Recruiting an invisible crowd makes it feel like an ambush. Speak for yourself.' },
-  { re: /,? but\b/gi, tag: '"But"', heat: 4, c: '#e8e2d6', tip: '"But" erases whatever came before it. Try "and".' },
-  { re: /!{2,}|\b[A-Z]{4,}\b/g, tag: 'Shouting', heat: 10, c: '#ffb199', tip: 'Capitals and !!! read as raised voices.' },
-];
+import { analyseHeat, coolText } from './heat.js';
 const FEEL = [['hurt', '#f6b8c2'], ['frustrated', '#ff8a3d'], ['left out', '#b9a5e8'], ['anxious', '#9cc6e8'], ['embarrassed', '#f7d046'], ['taken for granted', '#ffb199'], ['overwhelmed', '#b6e3d4'], ['sad', '#a9c7f0']];
 const NEED = [['to be consulted', '#f7d046'], ['some reliability', '#9cc6e8'], ['to feel respected', '#f6b8c2'], ['a bit of help', '#b6e3d4'], ['honesty', '#b9a5e8'], ['time together', '#ffb199'], ['some space', '#c8e6a0']];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// "Cool it down": swap each heated pattern for a calmer phrasing (order matters: longest first)
-const COOL = [
-  [/\bwhy do you always\b/gi, "can we talk about why you often"],
-  [/\byou('re| are) (so |such an? |being )?(lazy|selfish|useless|stupid|careless|rude|annoying|impossible|ridiculous|childish|immature|crazy|toxic|dramatic)\b/gi, 'I felt let down'],
-  [/\byou (always |never |constantly )?make me feel\b/gi, 'I feel'], [/\byou (always |never )?made me feel\b/gi, 'I felt'], [/\byou (always )?make me\b|\byou made me\b/gi, 'I end up'],
-  [/\bwhy (can't|cant|don't|dont) you\b/gi, 'could you'], [/\bwhy (won't|wont) you\b/gi, 'would you'], [/\bwhy do you\b/gi, 'I wonder why you'],
-  // past tense: "you never asked" -> "I wish you had asked"
-  [/\byou never (came|saw|did|went|gave|took|knew|wrote|ate|said|told|heard|felt|thought|meant|made|kept|let|put|got|forgot|spoke|stood|\w+ed)\b/gi,
-    (m, v) => 'I wish you had ' + ({ came: 'come', saw: 'seen', did: 'done', went: 'gone', gave: 'given', took: 'taken', knew: 'known', wrote: 'written', ate: 'eaten', forgot: 'remembered', spoke: 'spoken' }[v.toLowerCase()] || v)],
-  [/\byou never\b/gi, "sometimes it feels like you don't"], [/\byou always\b/gi, 'it often feels like you'],
-  [/\bevery single time\b/gi, 'a few times'], [/\bconstantly\b/gi, 'often'], [/\balways\b/gi, 'often'], [/\bnever\b/gi, 'rarely'],
-  [/\b(your fault)\b/gi, 'been hard for me'], [/\byou ruined\b/gi, 'I was upset about'], [/\bbecause of you\b/gi, 'after what happened'], [/\bthanks to you\b/gi, 'after what happened'],
-  [/\bcalm down\b/gi, "let's slow down"], [/\byou're overreacting\b|\byoure overreacting\b|\boverreacting\b/gi, 'seeing this differently'], [/\btoo sensitive\b/gi, 'upset'], [/\brelax\b/gi, "let's take a breath"],
-  [/\bwhatever\b/gi, 'I need a minute'], [/\bi don'?t care\b/gi, "I'm frustrated"], [/\bfine\.(?=\s|$)/gi, 'okay, but I need a minute.'],
-  [/\b(obviously|clearly) /gi, ''], [/\bof course you\b/gi, 'you'],
-  [/\byou should(n't| not)\b/gi, "I'd rather you didn't"], [/\byou should\b/gi, "I'd like it if you"],
-  [/\b(everyone|nobody|no one) (thinks|says|agrees|likes)\b/gi, 'I think'], [/,? but\b/gi, ', and'], [/!{2,}/g, '.'],
-];
-function coolText(t) {
-  let s = t.replace(/[‘’ʼ]/g, "'");
-  for (const [re, rep] of COOL) s = s.replace(re, rep);
-  s = s.replace(/\b[A-Z]{4,}\b/g, (w) => w.toLowerCase());
-  // tidy capitals at sentence starts
-  return s.replace(/(^|[.?!]\s+)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\s{2,}/g, ' ');
-}
-
 export function createRewrite(els) {
   const { input, mirror, bar, lbl, flags, when, feel, need, ask, out, copy, cool, box, card } = els;
   let lastLbl = '';
   function analyse() {
-    // phone keyboards type curly apostrophes; match on a same-length copy with straight ones
-    const text = input.value, norm = text.replace(/[‘’ʼ]/g, "'"), marks = [];
-    for (const r of RULES) { r.re.lastIndex = 0; let m; while ((m = r.re.exec(norm))) { if (!marks.some((k) => m.index < k.e && m.index + m[0].length > k.s)) marks.push({ s: m.index, e: m.index + m[0].length, r, txt: text.slice(m.index, m.index + m[0].length) }); } }
-    marks.sort((a, b) => a.s - b.s);
+    const text = input.value;
+    const { heat, label: L, marks, flagMarks, notes } = analyseHeat(text);
     let html = '', at = 0;
     for (const k of marks) { html += esc(text.slice(at, k.s)) + `<mark style="--mk:${k.r.c}">${esc(text.slice(k.s, k.e))}</mark>`; at = k.e; }
     mirror.innerHTML = html + esc(text.slice(at)) + '\n';
-    const heat = Math.min(100, marks.reduce((s, k) => s + k.r.heat, 0));
     bar.style.left = heat + '%';
-    const L = text.trim().length < 3 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
     if (L !== lastLbl) {
       lbl.textContent = L;
       if (L === 'Explosive' && lastLbl) { box.classList.remove('flare'); void box.offsetWidth; box.classList.add('flare'); sfx.sting(); }
       else if (lastLbl && L === 'Cool') burstAt(lbl, { n: 14, speed: 6, colors: ['#9cc6e8', '#c8e6a0', '#fff'] });
       lastLbl = L;
     }
-    if (cool) cool.disabled = !marks.length;
+    if (cool) cool.disabled = heat < 12;
     const groups = new Map();
-    for (const k of marks) { const g = groups.get(k.r.tag) || { r: k.r, words: new Set() }; g.words.add(k.txt.trim()); groups.set(k.r.tag, g); }
-    flags.innerHTML = [...groups.values()].slice(0, 5)
-      .map((g) => `<li style="--mk:${g.r.c}"><b>${g.r.tag}</b><span>${[...g.words].slice(0, 3).map((w) => `<q>${esc(w)}</q>`).join(', ')}</span><span>${g.r.tip}</span></li>`).join('') ||
+    for (const k of flagMarks) { const g = groups.get(k.r.tag) || { r: k.r, words: new Set() }; k.txt.trim() && g.words.add(k.txt.trim()); groups.set(k.r.tag, g); }
+    const ctx = notes.filter(([t]) => !groups.has(t)).slice(0, 2)
+      .map(([t, d]) => `<li class="ctx" style="--mk:#e8e2d6"><b>${t}</b><span>${esc(d)}</span></li>`).join('');
+    flags.innerHTML = ([...groups.values()].slice(0, 5)
+      .map((g) => `<li style="--mk:${g.r.c}"><b>${g.r.tag}</b><span>${[...g.words].slice(0, 3).map((w) => `<q>${esc(w)}</q>`).join(', ')}</span><span>${g.r.tip}</span></li>`).join('') + ctx) ||
       (text.trim().length > 3 ? '<li style="--mk:#c8e6a0"><b>Clear</b><span>Nothing here that usually starts a fight. Read it out loud once before you send it.</span></li>' : '');
   }
   input.addEventListener('input', analyse);
