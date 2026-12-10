@@ -1,7 +1,7 @@
 // The ending: what will you do with it? Say it now (SlideCommit), promise a day (TearTicket),
 // or let it go (Shredder). Behind it, red ink follows the cursor (SplashCursor).
 import { createRoot } from 'react-dom/client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import SlideCommit from './rb/SlideCommit.jsx';
 import TearTicket from './rb/TearTicket.jsx';
 import Shredder from './rb/Shredder.jsx';
@@ -31,18 +31,35 @@ function ics(who, line, d) {
 function Send({ onDone }) {
   const s = useStory(), line = s.cooled || s.s || DEFAULT, who = story.name('them');
   const [msg, setMsg] = useState('');
+  const quote = useRef(null);
+  // older copy route for browsers that refuse the clipboard API (and in-app webviews)
+  const legacyCopy = () => {
+    const ta = document.createElement('textarea'); ta.value = line; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0';
+    document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+  };
   const go = async () => {
     sfx.send();
-    try {
-      if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ text: line }); setMsg(`Sent from your phone. Well done.`); }
-      else { await navigator.clipboard.writeText(line); setMsg(`Copied. Paste it wherever you talk to ${who}, and press send yourself.`); }
-    } catch (e) { setMsg('Your browser blocked copying. Select the words above and copy them yourself.'); }
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+      try { await navigator.share({ text: line }); setMsg(`It's in your share sheet's hands now. Press send to ${who} when you're ready.`); onDone?.('send'); }
+      catch (e) {
+        if (e && e.name === 'AbortError') { setMsg("No rush. Slide again whenever you're ready."); throw e; }
+        if (legacyCopy()) { setMsg(`Copied. Paste it wherever you talk to ${who}, and press send yourself.`); onDone?.('send'); }
+        else { setMsg("Sharing didn't open here. Press and hold the words above to copy them."); throw e; }
+      }
+      return;
+    }
+    let ok = false;
+    try { await navigator.clipboard.writeText(line); ok = true; } catch (e) { ok = legacyCopy(); }
+    if (ok) { setMsg(`Copied. Paste it wherever you talk to ${who}, and press send yourself.`); onDone?.('send'); return; }
+    // last resort: select the words for them
+    const r = document.createRange(); r.selectNodeContents(quote.current); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    setMsg('Your browser blocked copying, so the words are selected for you. Press Ctrl+C (or ⌘C) to copy.');
     onDone?.('send');
   };
   return (
     <div className="ch-body">
-      <blockquote className="ch-quote">“{line}”</blockquote>
-      <SlideCommit label={`Slide to say it to ${who}`} doneLabel="Ready" errorLabel="Try again" width={fit()} height={58} trackColor="#171412" handleColor="#f3efe8" successColor="#ff4a1c" onConfirm={go} />
+      <blockquote className="ch-quote" ref={quote}>“{line}”</blockquote>
+      <SlideCommit label={`Slide to say it to ${who}`} doneLabel="Over to you" errorLabel="Not yet" width={fit()} height={58} trackColor="#171412" handleColor="#f3efe8" successColor="#ff4a1c" onConfirm={go} />
       <p className="ch-msg" aria-live="polite">{msg || (navigator.share ? 'Opens your share sheet with these words in it.' : 'Copies your words, ready to paste.')}</p>
     </div>
   );

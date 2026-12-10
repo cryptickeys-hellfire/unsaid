@@ -27,7 +27,7 @@ function Orb({ api, el }) {
   const L = LOOK[phase] || LOOK.idle;
   if (!active) return null;   // frees the WebGL context while off screen
   return (
-    <ShaderGradientCanvas style={{ position: 'absolute', inset: 0 }} pixelDensity={Math.min(devicePixelRatio, 1.5)} fov={45} pointerEvents="none">
+    <ShaderGradientCanvas style={{ position: 'absolute', inset: 0 }} pixelDensity={matchMedia('(pointer: coarse)').matches ? 1 : Math.min(devicePixelRatio, 1.5)} fov={45} pointerEvents="none">
       <ShaderGradient control="props" type="sphere" animate="on" grain="off" lightType="3d" brightness={1.35}
         color1="#ff4a1c" color2="#f6b8c2" color3="#b9a5e8" reflection={.15}
         uAmplitude={1.4} uDensity={1.1} uFrequency={5.5} uSpeed={L.speed} uStrength={L.strength} uTime={0}

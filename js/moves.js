@@ -1,3 +1,4 @@
+const COARSE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 // Four moves for a hard conversation, pinned while you scroll, over a warped grid.
 // The grid bends toward the cursor (a lens) and its tension changes with each move:
 // tight and knotted at the start, loosening as the conversation finds its footing.
@@ -55,7 +56,8 @@ export function createMoves({ section, canvas, stage, dots, count }) {
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
     const k = Math.min(1, p * 1.15), col = MOVES[Math.max(0, cur)].c;
-    const cols = 30, rows = Math.round(cols * H / W) + 1, seg = 40;
+    // touch screens are narrow and usually slower: a lighter grid looks the same at that size
+    const cols = COARSE ? 16 : 30, rows = Math.round(cols * H / W) + 1, seg = COARSE ? 24 : 40;
     ctx.lineWidth = 1;
     for (let pass = 0; pass < 2; pass++) {
       const n = pass ? rows : cols;
@@ -68,9 +70,9 @@ export function createMoves({ section, canvas, stage, dots, count }) {
   }
   (function frame(now) {
     requestAnimationFrame(frame);
+    if (!visible) return;
     const r = section.getBoundingClientRect();
     p = Math.max(0, Math.min(1, -r.top / (r.height - innerHeight)));
-    if (!visible) return;
     mx += (tmx - mx) * 0.08; my += (tmy - my) * 0.08; lens += (tLens - lens) * 0.06;
     const i = Math.min(MOVES.length - 1, Math.floor(p * MOVES.length * 0.999));
     if (i !== cur) { cur = i; els.forEach((e, k) => e.classList.toggle('on', k === i)); count.textContent = `0${i + 1} / 0${MOVES.length}`; }

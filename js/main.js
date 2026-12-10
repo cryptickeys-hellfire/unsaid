@@ -61,6 +61,7 @@ glassify($('#navCta'), { radius: 'pill', strength: 36, edge: 5 });
 const links = [...pill.querySelectorAll('a')];
 const sections = links.map((a) => $(a.getAttribute('href')));
 const DARK = ['moves', 'practice', 'breathe'];
+const DARK_EL = DARK.map((id) => document.getElementById(id)).filter(Boolean);
 let lastY = 0, curSec = null;
 function moveBlob(a) {
   if (!a) { blob.style.opacity = 0; return; }
@@ -73,10 +74,11 @@ function navTick() {
   sections.forEach((s, i) => { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) on = i; });
   if (on !== curSec) {
     curSec = on; links.forEach((a, i) => a.classList.toggle('on', i === on)); moveBlob(links[on]);
-    const c = $('#carry'); c.classList.add('peek'); clearTimeout(c._pk); c._pk = setTimeout(() => c.classList.remove('peek'), 2600);
+    const c = $('#carry'); if (matchMedia('(hover: hover)').matches) c.classList.add('peek'); clearTimeout(c._pk); c._pk = setTimeout(() => c.classList.remove('peek'), 2600);
   }
-  const sec = document.elementsFromPoint(innerWidth / 2, 40).find((el) => el.closest && el.closest('section,footer'))?.closest('section,footer');
-  nav.classList.toggle('dark', !!sec && DARK.includes(sec.id));
+  // which section sits under the nav? cheap rect checks instead of a hit-test every frame
+  const overDark = DARK_EL.some((d) => { const r = d.getBoundingClientRect(); return r.top <= 40 && r.bottom > 40; });
+  nav.classList.toggle('dark', overDark);
   nav.classList.toggle('hide', y > lastY + 4 && y > innerHeight * .8 && !nav.matches(':hover'));
   if (y < lastY - 4) nav.classList.remove('hide');
   lastY = y;

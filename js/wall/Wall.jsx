@@ -182,11 +182,13 @@ function Scene({ progress, api, onCount, onLand, onFlip }) {
       const p = progress();
       const cz = lerpZ(p);
       const k = mine.length;
-      const to = [(k % 2 ? 1 : -1) * (.9 + rnd(k) * .8), .2 + rnd(k + 3) * .6, cz - 7.5, 0, (rnd(k) - .5) * .2];
+      // narrow screens: keep your note near the middle so it lands fully in view
+      const sx = Math.min(1, aspect / 1.2);
+      const to = [(k % 2 ? 1 : -1) * (.9 + rnd(k) * .8) * sx, .2 + rnd(k + 3) * .6, cz - 7.5, 0, (rnd(k) - .5) * .2];
       pending.current.push({ s: text, to: toLabel || '', t: Date.now(), pos: to });
       setFlight({ to: to.slice(0, 3), id: Date.now() });
     };
-  }, [mine.length]);
+  }, [mine.length, aspect]);
   const mouse = useRef([0, 0]);
   useEffect(() => {
     const mv = (e) => { mouse.current = [e.clientX / innerWidth - .5, e.clientY / innerHeight - .5]; };

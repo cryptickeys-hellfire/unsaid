@@ -220,7 +220,8 @@ export default function SlideCommit({
   const down = e => {
     if (disabled || grip.current || phase === 'pending' || phase === 'done' || e.button !== 0) return;
     x.stop();
-    grip.current = { id: e.pointerId, grab: null, moved: false, hist: [] };
+    // measure the grab point on press so the very first movement already moves the handle
+    grip.current = { id: e.pointerId, grab: local(e.clientX) - x.get(), moved: false, hist: [] };
     setHeld(true);
     try {
       trackRef.current?.setPointerCapture(e.pointerId);
@@ -263,7 +264,8 @@ export default function SlideCommit({
       trackRef.current?.releasePointerCapture(e.pointerId);
     } catch {}
     setHeld(false);
-    if (x.get() >= TRAVEL) commit(false);
+    // nearly there counts: letting go at the last few pixels shouldn't bounce you back
+    if (x.get() >= TRAVEL * 0.88) { animate(x, TRAVEL, { duration: .15 }); commit(false); }
     else if (g.moved) goHome(velocityOf(g.hist));
   };
   live.current = { move, up };

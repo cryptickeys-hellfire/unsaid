@@ -21,8 +21,16 @@ export function mountRotating(el, texts) {
 }
 
 /* begin: example sentences type themselves into the empty box */
+// only type while the box is on screen; otherwise show the first example, still
+function TypeWhenVisible({ el, texts }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const o = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: '100px 0px' }); o.observe(el); return () => o.disconnect(); }, [el]);
+  return on
+    ? <TextType text={texts} typingSpeed={42} deletingSpeed={22} pauseDuration={1800} cursorCharacter="▍" className="type-ph" variableSpeed={{ min: 30, max: 80 }} />
+    : <span className="type-ph">{texts[0]}</span>;
+}
 export function mountTypePh(el, texts) {
-  render(el, <TextType text={texts} typingSpeed={42} deletingSpeed={22} pauseDuration={1800} cursorCharacter="▍" className="type-ph" variableSpeed={{ min: 30, max: 80 }} />);
+  render(el, <TypeWhenVisible el={el} texts={texts} />);
 }
 
 /* a band of unsaid sentences that speeds up and skews with your scrolling */
@@ -36,7 +44,7 @@ function Falling() {
   const text = s.s || "I never told you how much that hurt, and I've carried it every day since.";
   const hot = text.split(/\s+/).filter((w) => /^(never|always|hurt|sorry|love|miss|you|need|afraid|scared|tired|help)/i.test(w));
   return <FallingText key={text} text={text} highlightWords={hot} highlightClass="hot" trigger="scroll" gravity={0.7} bounciness={0.35}
-    fontSize="clamp(22px, 3.2vw, 46px)" theme="light" accentColor="#ff4a1c" cursorPush={0.8} restoreDelay={0} />;
+    fontSize="clamp(22px, 3.2vw, 46px)" theme="light" accentColor="#f0400f" cursorPush={0.8} restoreDelay={0} />;
 }
 export function mountFalling(el) { render(el, <Falling />); }
 

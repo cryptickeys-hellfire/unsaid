@@ -10,7 +10,9 @@ const P = [
   { f: '0/06/Frida_Kahlo%2C_by_Guillermo_Kahlo.jpg', cx: 0.5, cy: 0.33, s: 0.72, n: 'Guillermo Kahlo, Frida Kahlo, 1932' },
 ];
 const SAY = ["I'm sorry.", 'I was wrong.', "I'm not okay.", 'That hurt me.', 'I need help.', "I'm proud of you.", 'I miss you.', 'Can we talk?', 'I forgive you.', 'I love you.'];
-const url = (p) => { const name = p.f.split('/').pop(); return `${B}${p.f}/960px-${name}`; };
+// phones get Wikimedia's 500px thumbnails (about a quarter of the bytes); larger screens the 960px ones
+const SIZE = typeof innerWidth !== 'undefined' && innerWidth < 700 ? 500 : 960;
+const url = (p) => { const name = p.f.split('/').pop(); return `${B}${p.f}/${SIZE}px-${name}`; };
 
 export function createCollage({ grid, say, cred }) {
   const N = 6, tiles = [];
@@ -33,8 +35,8 @@ export function createCollage({ grid, say, cred }) {
     if (!srcs[p] || p === st.showing) return;
     setFace(st, p); st.flipped = !st.flipped; st.el.classList.toggle('f', st.flipped); st.showing = p;
   }
-  // load + crop each portrait to a square around the face
-  P.forEach((p, k) => {
+  // load + crop each portrait to a square around the face, only once the collage is getting close
+  const load = (p, k) => {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
       const S = 720, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
@@ -44,7 +46,12 @@ export function createCollage({ grid, say, cred }) {
       if (k === 0) tiles.forEach((st) => { st.el.children[0].style.backgroundImage = `url(${srcs[0]})`; st.showing = 0; });
     };
     img.src = url(p);
-  });
+  };
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return; near.disconnect();
+    load(P[0], 0); setTimeout(() => P.slice(1).forEach((p, k) => load(p, k + 1)), 600);
+  }, { rootMargin: '150% 0px' });
+  near.observe(grid);
   // waves: every few seconds the whole portrait sweeps to the next face, diagonally
   let visible = false;
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(grid);
