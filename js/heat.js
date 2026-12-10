@@ -10,7 +10,7 @@
 //     that's how they land.
 
 const NAME = "(?:you|u|ya)";
-const INSULTS = 'idiot|moron|loser|pathetic|worthless|useless|stupid|dumb|disgusting|liar|selfish|lazy|narcissist|psycho|joke|failure|clown|jerk|coward|hypocrite|manipulative|toxic|crazy|insane|childish|immature|ridiculous|annoying|impossible|careless|rude|dramatic|embarrassing|horrible|terrible|awful|the worst|a nightmare|heartless|cold|fake|ungrateful|spoiled|needy|clingy|controlling|waste of (?:space|time|air|oxygen)|embarrassment|disgrace|burden|mistake|disappointment|parasite|leech|pig|rat|snake|trash|garbage|piece of (?:shit|crap|work|garbage|trash)|freak|weirdo|creep|bitch|bastard|dick|asshole|arsehole|cow|slob|ugly|fat|dumbass|idiotic|brainless|clueless|incompetent|hopeless|spineless|evil|vile|repulsive|gross|cruel|pig-headed|selfish pig';
+const INSULTS = 'idiot|moron|loser|pathetic|worthless|useless|stupid|dumb|disgusting|liar|selfish|lazy|narcissist|psycho|joke|failure|clown|jerk|coward|hypocrite|manipulative|toxic|crazy|insane|childish|immature|ridiculous|annoying|impossible|careless|rude|dramatic|embarrassing|horrible|terrible|awful|the worst|a nightmare|heartless|cold|fake|ungrateful|spoiled|needy|clingy|controlling|waste of (?:space|time|air|oxygen)|embarrassment|disgrace|burden|mistake|disappointment|parasite|leech|pig|rat|snake|trash|garbage|piece of (?:shit|crap|work|garbage|trash)|freak|weirdo|creep|bitch|bastard|dick|asshole|arsehole|cow|slob|ugly|fat|dumbass|idiotic|brainless|clueless|incompetent|hopeless|spineless|evil|vile|repulsive|gross|cruel|pig-headed|selfish pig|mess|hot mess|bad (?:friend|mother|father|mum|mom|dad|parent|person|wife|husband|partner|son|daughter|boyfriend|girlfriend)|terrible (?:friend|mother|father|mum|mom|dad|parent|person|wife|husband|partner)';
 
 /* ---------------- Normalising what people actually type ----------------
    Typos, text-speak, leetspeak, masked swears and spaced-out letters all become plain words
@@ -60,6 +60,15 @@ function fixToken(raw, prev, next) {
   if (w === 'haate') return 'hate';
   return w === raw.toLowerCase() ? raw : w;
 }
+// "ihateu" -> ["i", "hate", "u"], using a small dictionary; null if it can't be split cleanly
+const SEG_WORDS = new Set(['i', 'u', 'you', 'r', 'are', 'a', 'an', 'so', 'ur', 'me', 'my', 'love', 'miss', 'will', 'to', 'go', ...VOCAB]);
+function segmentLetters(w) {
+  const best = [[]];
+  for (let i = 1; i <= w.length; i++) for (let j = Math.max(0, i - 12); j < i; j++) {
+    if (best[j] && SEG_WORDS.has(w.slice(j, i)) && (!best[i] || best[j].length + 1 < best[i].length)) best[i] = [...best[j], w.slice(j, i)];
+  }
+  return best[w.length] || null;
+}
 export function normalize(text) {
   const src = text.replace(/[‘’ʼ`´]/g, "'");
   const toks = []; const re = /[A-Za-z0-9@$*']+|\s+|[^A-Za-z0-9@$*'\s]+/g; let m;
@@ -72,8 +81,8 @@ export function normalize(text) {
     const count = letters.length;
     if (count >= 4) {
       const last = i + (count - 1) * 2, low = letters.toLowerCase();
-      if (low[0] === 'i' && VOCAB.includes(low.slice(1))) { merged.push({ t: letters[0], s: toks[i].s, e: toks[i].e, word: true }, toks[i + 1], { t: letters.slice(1), s: toks[i + 2].s, e: toks[last].e, word: true }); }
-      else merged.push({ t: letters, s: toks[i].s, e: toks[last].e, word: true });
+      const seg = segmentLetters(low);
+      merged.push({ t: seg && seg.length > 1 ? seg.join(' ') : letters, s: toks[i].s, e: toks[last].e, word: true });
       i = last;
     }
     else merged.push(toks[i]);
@@ -92,6 +101,19 @@ export function normalize(text) {
 
 const HARM_VERB = "(?:kill|murder|hurt|punch|hit|slap|stab|strangle|choke|beat\\s+(?:up\\s+)?|smack|shoot|end|destroy|break\\s+your\\s+\\w+|ruin\\s+your\\s+life)";
 const TARGET = "(?:you|u|ya|him|her|them)";
+/* ---------------- Patterns shared by the detector and "Cool it down" ---------------- */
+// self-harm wording: met with care, never with a score
+const CARE_RE = /\b(?:i\s+(?:really\s+|just\s+|honestly\s+)?hate\s+myself(?!\s+for\b)|i\s+(?:just\s+|really\s+)?want\s+to\s+(?:(?:disappear|vanish)(?!\s+(?:into|in\s+(?:a|the)|for\s+(?:a|the)|to\s+\w+|with|under|from\s+(?:work|social))\b)|not\s+exist|stop\s+existing|end\s+it(?:\s+all)?|sleep\s+forever)|i\s+can'?t\s+(?:do\s+this|go\s+on|keep\s+going|take\s+(?:it|this))\s+any\s*more(?!\s+(?:lol|haha|lmao))|i\s+(?:wish|want)\s+i\s+(?:was|were)\s+(?:dead|never\s+born|gone)|i'?m\s+(?:so\s+|just\s+|such\s+|nothing\s+but\s+)?(?:an?\s+)?(?:worthless|burden|better\s+off\s+dead|done\s+with\s+life)|(?:nobody|no\s+one)\s+would\s+(?:care|notice|miss\s+me)\s+if\s+i\s+(?:died|was\s+gone|were\s+gone|disappeared|left)|i'?ve\s+been\s+(?:cutting|self[-\s]?harming|hurting\s+myself)|(?:(?:what'?s|what\s+is)\s+the|(?:don'?t|can'?t)\s+see\s+(?:the|any)|see\s+no|there'?s\s+no)\s+point\s+(?:of|in)\s+(?:living|life|going\s+on|being\s+alive)|(?:thinking|thought)\s+(?:about|of)\s+(?:ending\s+(?:it|my\s+life|things)|killing\s+myself|suicide|not\s+being\s+(?:here|alive))|(?:want|wish|hope)\s+(?:to\s+)?(?:\w+\s+){0,3}never\s+wake\s+up(?!\s+early)|i\s+don'?t\s+want\s+to\s+wake\s+up|suicid\w*)\b/gi;
+// "I absolutely / literally / honestly just hate you" — any few words in between, never a negation
+const HATE_RE = /\bi\s+(?:(?!(?:don'?t|do|did|didn'?t|never|not|won'?t|wouldn'?t|could|couldn'?t|can'?t|hate)\b)[a-z']+\s+){0,3}(?:hate|despise|loathe|detest)\s+(?:you|u|ya|you\s+so\s+much|you\s+more\s+than\s+\w+)\b/gi;
+const THREAT_RE = /\b(?:(?:i'?ll|i\s+will|i'?m\s+(?:going\s+to|gonna)|i\s+swear\s+i'?ll)\s+(?:make\s+your\s+life\s+(?:a\s+)?(?:living\s+)?(?:hell|misery)|ruin\s+your\s+(?:life|career|reputation|marriage)|burn\s+(?:your|ur)\s+\w+(?:\s+down)?|get\s+you\s+for\s+(?:this|that)|hurt\s+your\s+(?:family|kids|children|mum|mom|dad|mother|father|sister|brother|friends?|dog|cat|wife|husband)|kill\s+your\s+\w+|come\s+for\s+you|destroy\s+you)|i\s+know\s+where\s+you\s+live(?!\s*,|\s+now)|sleep\s+with\s+one\s+eye\s+open|you'?re\s+(?:going\s+to|gonna)\s+get\s+(?:hurt|it)|you'?ll\s+get\s+what'?s\s+coming)\b/gi;
+const MANIPULATE_RE = /\b(?:if\s+you\s+(?:really\s+|actually\s+|truly\s+)?(?:loved|cared\s+about|respected)\s+me(?:\s+\w+){0,3},?\s+you(?:'d|\s+would)(?:n'?t)?|after\s+(?:all|everything)\s+i'?ve\s+done(?:\s+for\s+you)?,?\s+(?:this\s+is\s+how\s+you\s+\w+\s+me|you)|you'?re\s+the\s+reason\s+(?:i'?m|i\s+am|i)\b(?:\s+like\s+this)?|look\s+what\s+you\s+(?:made|make)\s+me\s+do|you\s+made\s+me\s+(?:hit|hurt|yell\s+at|scream\s+at|do\s+(?:it|this|that))(?:\s+you)?)\b/gi;
+const GASLIGHT_RE = /\b(?:that\s+never\s+happened(?=\s*[,.!?;]|\s*$)|you'?re\s+imagining\s+(?:things|it)|you'?re\s+making\s+(?:that|this|it|things)\s+up|you'?re\s+(?:crazy|insane|delusional|paranoid)(?:,?\s+i\s+never\s+said\s+that)?|you'?re\s+(?:way\s+|far\s+)?too\s+sensitive(?:,?\s+it\s+was\s+(?:just\s+)?a\s+joke)?|nobody\s+(?:will|would)\s+(?:ever\s+)?believe\s+you|you'?re\s+remembering\s+it\s+wrong|that'?s\s+not\s+what\s+happened)\b/gi;
+const COMPARE_RE = /\b(?:why\s+can'?t\s+you\s+be\s+(?:more\s+)?like\s+\w+(?:\s+\w+)?|you'?re\s+(?:just\s+)?like\s+your\s+(?:father|mother|dad|mum|mom)(?!,?\s+(?:so\s+|really\s+)?(?:kind|sweet|lovely|funny|smart|generous|clever|caring|brave|talented))|your\s+(?:brother|sister|ex|father|mother|dad|mum|mom|friends?)\s+would\s+never(?=\s+(?:do|treat|talk|speak|say|act|behave|forget|lie|cheat|let|make|yell|scream)\b|\s*[.!?]*\s*$)(?:\s+do\s+(?:this|that))?|why\s+can'?t\s+you\s+be\s+normal)\b/gi;
+const SCORN_RE = /\b(?:what\s+kind\s+of\s+(?:a\s+)?(?:mother|father|mum|mom|dad|parent|wife|husband|partner|friend|person|man|woman|son|daughter|boyfriend|girlfriend)\s+(?:are\s+you|does\s+that|would\s+\w+|\w+s\s+(?:this|that|their|his|her))|go\s+cry\s+(?:to|about)\s+\w+|cry\s+to\s+your\s+(?:mommy|mummy|mum|mom|mama|daddy)|you\s+call\s+yourself\s+an?\s+\w+|shame\s+on\s+you|you\s+should\s+be\s+ashamed(?:\s+of\s+yourself)?|look\s+at\s+(?:you|yourself)(?=\s*[.!?]*\s*$|,?\s+(?:you'?re|what\s+a|so\s+\w+|such|pathetic|disgusting))|are\s+you\s+(?:deaf|blind|thick|dumb|stupid|slow|mental)|stop\s+acting\s+like\s+an?\s+(?:child|baby|kid|toddler|idiot)|get\s+a\s+life(?=\s*[.!?,]|\s*$)|you\s+suck|bite\s+me|eat\s+shit|f\s+(?:u|you)|screw\s+you(?:\s+and\s+your\s+\w+)?|your\s+feelings\s+(?:don'?t|do\s+not)\s+matter|i\s+don'?t\s+care\s+(?:about\s+your\s+feelings|how\s+you\s+feel)|nobody\s+cares(?=\s*[.!?]*\s*$)|can\s+you\s+not\s+be\s+an?\s+\w+(?:\s+for\s+once)?|you'?ll\s+die\s+alone|no\s+wonder\s+(?:everyone|everybody|people)\s+(?:leaves?|hates?|avoids?)\s+you|you\s+have\s+no\s+friends(?:\s+for\s+a\s+reason)?|everything\s+about\s+you\s+is\s+\w+)\b/gi;
+const LEAVE_RE = /\b(?:i\s+want\s+a\s+divorce|i\s+(?:never|don'?t)\s+want\s+to\s+see\s+you\s+(?:ever\s+)?again|don'?t\s+(?:bother\s+)?(?:coming|come)\s+(?:back|home)|i'?ll\s+leave\s+and\s+take\s+the\s+kids|either\s+you\s+\w+(?:\s+\w+)?\s+or\s+i'?m\s+(?:leaving|gone|done))\b/gi;
+const SNIDE_RE = /\b(?:nice\s+of\s+you\s+to\s+(?:finally\s+)?(?:show\s+up|join\s+us|bother|call)|per\s+my\s+last\s+(?:message|email)|as\s+i\s+(?:already\s+)?said(?:\s+before)?|cool\s+story(?:\s+bro)?|sure,?\s+jan|not\s+this\s+again|here\s+we\s+go\s+again)\b|^\s*k\s*\.?\s*$/gi;
+
 export const RULES = [
   // ---- violence: always the top of the scale
   { tag: 'Violence', heat: 100, c: '#e8321e', re: new RegExp(`\\bmake\\s+(?:you|u)\\s+bleed\\b|\\b(?:i'?ll|i\\s+will|i'?m\\s+(?:going\\s+to|gonna))\\s+run\\s+(?:you|u)\\s+over\\b|\\bi\\s+hope\\s+you\\s+(?:die|get\\s+hurt|suffer|rot)\\b|\\b(?:go|just)\\s+die\\b|\\byou\\s+(?:should|deserve\\s+to)\\s+(?:die|suffer|be\\s+dead)\\b|\\bi\\s+wish\\s+you\\s+(?:were|was)\\s+dead\\b|\\bkys\\b|\\bgo\\s+(?:jump\\s+off\\s+a\\s+(?:bridge|cliff|building|roof)|play\\s+in\\s+traffic|kill\\s+yourself|hang\\s+yourself)\\b|\\bi\\s+want\\s+you\\s+dead\\b|\\bdrop\\s+dead\\b|\\bi\\s+wish\\s+you\\s+would\\s+(?:just\\s+)?die\\b|\\bi\\s+hope\\s+you\\s+(?:get\\s+(?:hit|killed)|burn)\\b|\\byou'?re\\s+(?:so\\s+)?dead\\b(?!\\s+to\\b)`, 'gi'),
@@ -99,8 +121,26 @@ export const RULES = [
   // ---- self-harm: not heat, care
   { tag: 'Please pause', heat: 0, c: '#9cc6e8', care: true, re: /\b(?:kill\s+myself|kms|end\s+(?:it\s+all|my\s+life)|i\s+(?:want|wanna)\s+to\s+die|i\s+don'?t\s+want\s+to\s+(?:live|be\s+here|exist)|hurt\s+myself|better\s+off\s+without\s+me|no\s+reason\s+to\s+live)\b/gi,
     tip: "This sounds like you might be in real pain. That matters more than any wording. Please talk to someone you trust today, or call a local crisis line. If you're in danger right now, call your local emergency number." },
+  { tag: 'Please pause', heat: 0, c: '#9cc6e8', care: true, re: CARE_RE,
+    tip: "This sounds like you might be in real pain. That matters more than any wording. Please talk to someone you trust today, or call a local crisis line. If you're in danger right now, call your local emergency number." },
+  { tag: 'Threat', heat: 66, c: '#ff5a3c', re: THREAT_RE,
+    tip: 'This is a threat. Whatever you mean by it, they will hear menace. Say how angry you are, and step away until you can.' },
+  { tag: 'Hostility', heat: 48, c: '#ff5a3c', re: HATE_RE,
+    tip: "\"I hate you\" ends the conversation before it starts. The feeling underneath is usually hurt or exhaustion. Say that: \"I'm really hurt and angry right now.\"" },
+  { tag: 'Manipulation', heat: 40, c: '#ff7a6b', re: MANIPULATE_RE,
+    tip: 'This makes them responsible for your feelings or actions, so they feel trapped rather than heard. Say what you need, plainly.' },
+  { tag: 'Gaslighting', heat: 40, c: '#ff7a6b', re: GASLIGHT_RE,
+    tip: 'Telling someone their memory or feelings are wrong makes them doubt themselves. You can remember it differently without saying they are making it up: "I remember it differently."' },
+  { tag: 'Comparison', heat: 38, c: '#ff7a6b', re: COMPARE_RE,
+    tip: 'Being compared to someone else stings for years. Talk about what they did, not who they are not.' },
+  { tag: 'Contempt', heat: 38, c: '#d6b4ff', re: SCORN_RE,
+    tip: 'Scorn says they are beneath you. Under it there is usually hurt or disappointment; name that instead.' },
+  { tag: 'Rejection', heat: 40, c: '#ff5a3c', re: LEAVE_RE,
+    tip: 'Ultimatums and exits said in anger are hard to take back. If you need distance, ask for it: "I need some space tonight."' },
+  { tag: 'Sarcasm', heat: 16, c: '#d6b4ff', re: SNIDE_RE,
+    tip: 'Snark hides the real message, so they answer the tone instead. Say it straight.' },
   // ---- cruelty: says the other person is unwanted, worthless, or deserves pain
-  { tag: 'Cruelty', heat: 44, c: '#ff5a3c', re: /\b(?:(?:nobody|no\s+one|no-one)\s+(?:would\s+|will\s+|ever\s+|even\s+)?(?:miss(?:es)?|cares?\s+about|likes?|loves?|wants?|needs?)\s+you|(?:everyone|everybody)\s+(?:hates?|laughs?\s+at|is\s+laughing\s+at|is\s+sick\s+of)\s+you|you'?(?:ll|\s+will)\s+never\s+(?:amount\s+to|be\s+(?:anything|good\s+enough|enough|loved|happy)|make\s+it)|you\s+deserve\s+(?:to\s+be\s+(?:alone|unhappy|miserable|hurt|left)|nothing|everything\s+bad|what'?s\s+coming)|wish\s+you\s+(?:were|was|had)\s+never\s+(?:been\s+)?born|you\s+should\s+(?:never|not)\s+have\s+been\s+born|you'?re\s+(?:the\s+)?(?:worst\s+(?:thing|person|mistake)|biggest\s+mistake)|i\s+regret\s+(?:ever\s+)?(?:meeting|marrying|having|knowing|dating|loving)\s+you|you\s+(?:always\s+)?ruin(?:ed)?\s+everything|you\s+(?:mean|are\s+worth)\s+nothing)\b/gi,
+  { tag: 'Cruelty', heat: 44, c: '#ff5a3c', re: /\b(?:(?:nobody|no\s+one|no-one)\s+(?:(?:would|will|ever|even|could)\s+){0,2}(?:miss(?:es)?|cares?\s+about|likes?|loves?|wants?|needs?)\s+you|(?:everyone|everybody)\s+(?:hates?|laughs?\s+at|is\s+laughing\s+at|is\s+sick\s+of)\s+you|you'?(?:ll|\s+will)\s+never\s+(?:amount\s+to|be\s+(?:anything|good\s+enough|enough|loved|happy)|make\s+it)|you\s+deserve\s+(?:to\s+be\s+(?:alone|unhappy|miserable|hurt|left)|nothing|everything\s+bad|what'?s\s+coming)|wish\s+you\s+(?:were|was|had)\s+never\s+(?:been\s+)?born|i\s+wish\s+i'?d?\s+(?:had\s+)?never\s+had\s+you|you\s+(?:ruined|destroyed|wrecked)\s+my\s+(?:life|childhood|everything|whole\s+life)|everything(?:'s|\s+is)\s+(?:all\s+)?your\s+fault|you\s+should\s+(?:never|not)\s+have\s+been\s+born|you'?re\s+(?:the\s+)?(?:worst\s+(?:thing|person|mistake)|biggest\s+mistake)|i\s+regret\s+(?:ever\s+)?(?:meeting|marrying|having|knowing|dating|loving)\s+you|you\s+(?:always\s+)?ruin(?:ed)?\s+everything|you\s+(?:mean|are\s+worth)\s+nothing)\b/gi,
     tip: 'This tells them they are unwanted or worthless. It will be remembered long after the argument is over. Say what they did and how it hurt, not what they are.' },
   { tag: 'Contempt', heat: 36, c: '#d6b4ff', re: /\b(?:you\s+(?:disgust|sicken|repulse|revolt|embarrass)\s+me|you\s+make\s+me\s+(?:sick|want\s+to\s+(?:throw\s+up|puke|vomit))|i'?m\s+(?:so\s+|really\s+)?(?:sick|tired|fed\s+up)\s+(?:of|with)\s+you\b|i\s+can'?t\s+stand\s+(?:the\s+sight\s+of\s+|being\s+around\s+)you|who\s+(?:even\s+)?asked\s+(?:you|for\s+your\s+opinion)|cry\s+about\s+it|boo\s*hoo|grow\s+up|get\s+over\s+yourself|(?:get|stay)\s+out\s+of\s+my\s+(?:face|sight|house|room|way)|don'?t\s+you\s+dare|done\s+with\s+your\s+(?:crap|shit|bullshit|nonsense|drama|excuses|lies))\b/gi,
     tip: 'Contempt (disgust, mockery, dismissal) is the strongest predictor that a conversation goes badly. Under it there is usually hurt; name that instead.' },
@@ -173,7 +213,7 @@ export const RULES = [
 // words that are fine in capitals
 const CAPS_OK = new Set(['I', 'OK', 'TV', 'UK', 'US', 'USA', 'ID', 'AM', 'PM', 'NHS', 'GP', 'PS', 'UI', 'AI', 'PC', 'CV', 'DM', 'IT', 'HR', 'LOL']);
 const SOFTENERS = /\b(?:i\s+feel|i\s+felt|i'?m\s+feeling|i\s+need|i'?d\s+(?:like|love)|could\s+we|can\s+we|would\s+you|could\s+you|please|sorry|i\s+understand|thank\s+you|i\s+appreciate|i\s+love\s+you|i\s+miss\s+you)\b/gi;
-const SEVERE = new Set(['Violence', 'Cruelty', 'Hostility', 'Rejection', 'Insult', 'Swearing', 'Threat', 'Contempt', 'Silencing']);
+const SEVERE = new Set(['Violence', 'Cruelty', 'Manipulation', 'Gaslighting', 'Comparison', 'Hostility', 'Rejection', 'Insult', 'Swearing', 'Threat', 'Contempt', 'Silencing']);
 const INTENS = /\b(?:ever|literally|completely|totally|absolutely|so|fucking|f\*+ing|at\s+all|whole|entire|really)\b/gi;
 
 const HARM = /\b(hurt(?:ing)?|hit(?:ting)?|punch(?:ing)?|slap(?:ping)?|kick(?:ing)?|stab(?:bing)?|strangl(?:e|ing)|chok(?:e|ing)|beat(?:ing)?|smack(?:ing)?|shoot(?:ing)?|kill(?:ing)?|murder(?:ing)?|end(?:ing)?|smash(?:ing)?|break(?:ing)?|batter(?:ing)?|attack(?:ing)?|harm(?:ing)?|throttl(?:e|ing)|deck(?:ing)?|knock(?:ing)?|bash(?:ing)?|whack(?:ing)?|drown(?:ing)?|crush(?:ing)?|headbutt(?:ing)?|run\s+over)\s+(?:the\s+(?:hell|shit|crap|life|living\s+daylights)\s+out\s+of\s+)?(?:you|u|ya|yourself|your\s+(?:face|head|neck|teeth|skull|legs?|arms?|nose|jaw|throat|ass|stupid\s+face))\b/gi;
@@ -293,7 +333,7 @@ export function analyseHeat(text) {
 
   if (tags.has('Violence')) heat = 100;
   heat = Math.max(0, Math.min(100, Math.round(heat)));
-  const label = text.trim().length < 3 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
+  const label = text.trim().length < 3 && heat === 0 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
   const care = marks.some((k) => k.r.care);
   const shown = care && heat < 35 ? 'Pause' : label;
   return { care, heat, label: shown, marks: marks.filter((k) => k.s >= 0).sort((a, b) => a.s - b.s), flagMarks: marks, notes, you, iStatements };
@@ -301,30 +341,43 @@ export function analyseHeat(text) {
 
 /* ---------------- Cool it down ---------------- */
 const CALMER = {
-  hate: "I'm really hurt and angry right now",
+  hate: "§I'm really hurt and angry right now",
 };
 export const COOL = [
+  // the shared patterns: each gets the honest version of itself
+  [THREAT_RE, "§I'm so angry I need to step away before this gets worse"],
+  [HATE_RE, CALMER.hate],
+  [MANIPULATE_RE, '§I need to know this matters to you'],
+  [GASLIGHT_RE, '§I remember it differently'],
+  [COMPARE_RE, "§I'd like us to talk about what happened"],
+  [SCORN_RE, "§I'm really disappointed right now"],
+  [LEAVE_RE, "§I don't know where we go from here, and I need some time"],
+  [SNIDE_RE, '§Can we talk about this properly?'],
+  [/\bwhy\s+are\s+you\s+like\s+this\b\??/gi, '§I\'m struggling to understand what\'s going on'],
+  [/\bi\s+wish\s+i'?d?\s+(?:had\s+)?never\s+had\s+you\b/gi, "§I'm hurting so much right now that I'm saying things I don't mean"],
+  [/\byou\s+(?:ruined|destroyed|wrecked)\s+my\s+(?:life|childhood|everything|whole\s+life)\b/gi, "§I'm really hurt by what happened"],
+  [/\beverything(?:'s|\s+is)\s+(?:all\s+)?your\s+fault\b/gi, "§I'm really upset about how things have gone"],
   // intensifiers on absolutes first
   [/\bnever\s+ever\b/gi, 'never'], [/\balways,?\s+always\b/gi, 'always'], [/\bnot\s+once\b/gi, 'rarely'],
   // violence first: say the anger, not the threat
   [/\bi\s+swear\s+(?=i\b)/gi, ''], [/,?\s*\band\s+(?:you\s+)?always\s+will\s+be\b/gi, ''],
-  [/\b(?:i\s*(?:'?ll|\s+will|'?m\s+(?:going\s+to|gonna)|\s+want\s+to|\s+wanna|\s+could|\s+swear\s+i'?ll|\s+should|\s+feel\s+like\s+i\s+could)|let\s+me|i'?d\s+love\s+to)\s+(?:just\s+|literally\s+|really\s+|fucking\s+)?(?:kill|murder|hurt|punch|hit|slap|stab|strangle|choke|beat\s+(?:up\s+)?|smack|shoot|end|destroy|break\s+your\s+\w+|ruin\s+your\s+life)\s*(?:you|u|ya|him|her|them)\b/gi, "I'm so angry I can't think straight, and I need to step away before I say something I regret"],
-  [/\bi\s+hope\s+you\s+(?:die|get\s+hurt|suffer|rot)\b|\b(?:go|just)\s+die\b|\byou\s+(?:should|deserve\s+to)\s+(?:die|suffer|be\s+dead)\b|\bi\s+wish\s+you\s+(?:were|was)\s+dead\b|\bkys\b/gi, "I'm hurting so much right now that I'm saying things I don't mean"],
+  [/\b(?:i\s*(?:'?ll|\s+will|'?m\s+(?:going\s+to|gonna)|\s+want\s+to|\s+wanna|\s+could|\s+swear\s+i'?ll|\s+should|\s+feel\s+like\s+i\s+could)|let\s+me|i'?d\s+love\s+to)\s+(?:just\s+|literally\s+|really\s+|fucking\s+)?(?:kill|murder|hurt|punch|hit|slap|stab|strangle|choke|beat\s+(?:up\s+)?|smack|shoot|end|destroy|break\s+your\s+\w+|ruin\s+your\s+life)\s*(?:you|u|ya|him|her|them)\b/gi, "§I'm so angry I can't think straight, and I need to step away before I say something I regret"],
+  [/\bi\s+hope\s+you\s+(?:die|get\s+hurt|suffer|rot)\b|\b(?:go|just)\s+die\b|\byou\s+(?:should|deserve\s+to)\s+(?:die|suffer|be\s+dead)\b|\bi\s+wish\s+you\s+(?:were|was)\s+dead\b|\bkys\b/gi, "§I'm hurting so much right now that I'm saying things I don't mean"],
   [/\byou'?re\s+(?:so\s+)?dead\b(?!\s+to\b)|\b(?:kill|murder|stab|strangle|shoot)\s+(?:you|u)\b/gi, "I'm furious with you"],
-  [/\bi\s+want\s+you\s+dead\b|\bdrop\s+dead\b|\bi\s+wish\s+you\s+would\s+(?:just\s+)?die\b|\bi\s+hope\s+you\s+(?:get\s+(?:hit|killed)|burn|rot)\b|(?:i\s+)?wish\s+you\s+(?:were|was|had)\s+never\s+(?:been\s+)?born|you\s+should\s+(?:never|not)\s+have\s+been\s+born/gi, "I'm hurting so much right now that I'm saying things I don't mean"],
-  [/\b(?:(?:i'?ll|i\s+will|i'?m\s+going\s+to)\s+make\s+you\s+(?:pay|suffer|regret)\s+(?:this|that|it)?|you'?ll\s+pay\s+for\s+(?:this|that)|watch\s+your\s+back)\b/gi, "I'm so angry I need to step away before this gets worse"],
+  [/\bi\s+want\s+you\s+dead\b|\bdrop\s+dead\b|\bi\s+wish\s+you\s+would\s+(?:just\s+)?die\b|\bi\s+hope\s+you\s+(?:get\s+(?:hit|killed)|burn|rot)\b|(?:i\s+)?wish\s+you\s+(?:were|was|had)\s+never\s+(?:been\s+)?born|you\s+should\s+(?:never|not)\s+have\s+been\s+born/gi, "§I'm hurting so much right now that I'm saying things I don't mean"],
+  [/\b(?:(?:i'?ll|i\s+will|i'?m\s+going\s+to)\s+make\s+you\s+(?:pay|suffer|regret)\s+(?:this|that|it)?|you'?ll\s+pay\s+for\s+(?:this|that)|watch\s+your\s+back)\b/gi, "§I'm so angry I need to step away before this gets worse"],
   [/\bi\s+(?:really\s+|just\s+|so\s+|fucking\s+)?(?:hate|despise|loathe|detest)\s+(?:everything\s+about\s+you|every\s+(?:thing|part)\s+of\s+you|your\s+(?:guts|face|voice|existence))\b/gi, CALMER.hate],
   // cruelty: say the hurt, not the verdict
-  [/\b(?:nobody|no\s+one|no-one)\s+(?:would\s+|will\s+|ever\s+|even\s+)?(?:miss(?:es)?|cares?\s+about|likes?|loves?|wants?|needs?)\s+you(?:\s+here|\s+anymore|\s+if\s+you\s+(?:left|went|died|disappeared|were\s+gone))?\b/gi, "I'm really hurt right now"],
-  [/\b(?:everyone|everybody)\s+(?:hates?|laughs?\s+at|is\s+laughing\s+at|is\s+sick\s+of)\s+you\b/gi, "I'm really angry with you"],
-  [/\byou'?(?:ll|\s+will)\s+never\s+(?:amount\s+to|be\s+(?:anything|good\s+enough|enough|loved|happy)|make\s+it)(?:\s+anything)?\b/gi, "I'm worried about where this is heading"],
-  [/\byou\s+deserve\s+(?:to\s+be\s+(?:alone|unhappy|miserable|hurt|left)|nothing|everything\s+bad|what'?s\s+coming)\b/gi, 'I feel really let down'],
-  [/\byou'?re\s+(?:the\s+)?(?:worst\s+(?:thing|person|mistake)|biggest\s+mistake)(?:\s+that\s+ever\s+happened\s+to\s+me|\s+of\s+my\s+life)?\b/gi, 'this has been really hard for me'],
-  [/\bi\s+regret\s+(?:ever\s+)?(?:meeting|marrying|having|knowing|dating|loving)\s+you\b/gi, "I'm questioning a lot about us right now"],
-  [/\byou\s+(?:always\s+)?(?:ruin|ruined|spoil|wreck)\s+everything(?:\s+you\s+touch)?\b/gi, 'I was really upset about what happened'],
-  [/\byou\s+(?:mean|are\s+worth)\s+nothing(?:\s+to\s+me)?\b/gi, "I'm too hurt to know what I feel"],
+  [/\b(?:nobody|no\s+one|no-one)\s+(?:(?:would|will|ever|even|could)\s+){0,2}(?:miss(?:es)?|cares?\s+about|likes?|loves?|wants?|needs?)\s+you(?:\s+here|\s+anymore|\s+if\s+you\s+(?:left|went|died|disappeared|were\s+gone))?\b/gi, "§I'm really hurt right now"],
+  [/\b(?:everyone|everybody)\s+(?:hates?|laughs?\s+at|is\s+laughing\s+at|is\s+sick\s+of)\s+you\b/gi, "§I'm really angry with you"],
+  [/\byou'?(?:ll|\s+will)\s+never\s+(?:amount\s+to|be\s+(?:anything|good\s+enough|enough|loved|happy)|make\s+it)(?:\s+anything)?\b/gi, "§I'm worried about where this is heading"],
+  [/\byou\s+deserve\s+(?:to\s+be\s+(?:alone|unhappy|miserable|hurt|left)|nothing|everything\s+bad|what'?s\s+coming)\b/gi, '§I feel really let down'],
+  [/\byou'?re\s+(?:the\s+)?(?:worst\s+(?:thing|person|mistake)|biggest\s+mistake)(?:\s+that\s+ever\s+happened\s+to\s+me|\s+of\s+my\s+life)?\b/gi, '§This has been really hard for me'],
+  [/\bi\s+regret\s+(?:ever\s+)?(?:meeting|marrying|having|knowing|dating|loving)\s+you\b/gi, "§I'm questioning a lot about us right now"],
+  [/\byou\s+(?:always\s+)?(?:ruin|ruined|spoil|wreck)\s+everything(?:\s+you\s+touch)?\b/gi, '§I was really upset about what happened'],
+  [/\byou\s+(?:mean|are\s+worth)\s+nothing(?:\s+to\s+me)?\b/gi, "§I'm too hurt to know what I feel"],
   // contempt
-  [/\byou\s+(?:disgust|sicken|repulse|revolt|embarrass)\s+me\b|\byou\s+make\s+me\s+(?:sick|want\s+to\s+(?:throw\s+up|puke|vomit))\b/gi, "I'm really upset with you"],
+  [/\byou\s+(?:disgust|sicken|repulse|revolt|embarrass)\s+me\b|\byou\s+make\s+me\s+(?:sick|want\s+to\s+(?:throw\s+up|puke|vomit))\b/gi, "§I'm really upset with you"],
   [/\bi'?m\s+(?:so\s+|really\s+)?(?:sick|tired|fed\s+up)\s+(?:of|with)\s+you\b/gi, "I'm worn out"],
   [/\bi\s+can'?t\s+stand\s+(?:the\s+sight\s+of\s+|being\s+around\s+)you\b/gi, 'I need some space from you right now'],
   [/\bwho\s+(?:even\s+)?asked\s+(?:you|for\s+your\s+opinion)\b\??/gi, "I'd like to finish my point first."],
@@ -338,7 +391,7 @@ export const COOL = [
   [new RegExp(`\\bi\\s+(?:really\\s+|just\\s+|honestly\\s+|fucking\\s+|f\\*+ing\\s+|so\\s+much\\s+)?(?:hate|despise|loathe|detest|can'?t\\s+stand|cannot\\s+stand)\\s+${NAME}(?:\\s+so\\s+much)?\\b`, 'gi'), CALMER.hate],
   [/\bi\s+(?:really\s+|just\s+)?(?:hate|can'?t\s+stand)\s+(?:it\s+)?(?:when|how)\b/gi, 'it really upsets me when'],
   [/\bi\s+(?:really\s+|just\s+)?(?:hate|can'?t\s+stand)\s+(?:this|that|it|everything)\b/gi, 'this is really hard for me'],
-  [/\b(?:you'?re\s+dead\s+to\s+me|i\s+wish\s+i'?d?\s+(?:had\s+)?never\s+met\s+you|get\s+out\s+of\s+my\s+life|never\s+(?:speak|talk)\s+to\s+me\s+again|go\s+to\s+hell|drop\s+dead)\b/gi, "I'm hurt enough that I need some distance"],
+  [/\b(?:you'?re\s+dead\s+to\s+me|i\s+wish\s+i'?d?\s+(?:had\s+)?never\s+met\s+you|get\s+out\s+of\s+my\s+life|never\s+(?:speak|talk)\s+to\s+me\s+again|go\s+to\s+hell|drop\s+dead)\b/gi, "§I'm hurt enough that I need some distance"],
   [/\bi'?m\s+done\s+with\s+you\b/gi, 'I need a break from this'],
   [/\bi\s+don'?t\s+(?:love|need|want)\s+you(?:\s+anymore)?\b/gi, "I'm not sure how I feel right now"],
   [/\b(?:shut\s+up|stfu|be\s+quiet|shut\s+it)\b/gi, 'can I finish, please?'],
@@ -350,7 +403,7 @@ export const COOL = [
   [/\bi'?m\s+(?:leaving|out\s+of\s+here)\b|\bi'?ll\s+leave\b/gi, 'I need a break to calm down'],
   [/\bwe'?re\s+(?:done|over)\b|\bit'?s\s+over\b/gi, "I don't know where we go from here"],
   // insults
-  [new RegExp(`\\b(?:you'?re|you\\s+are|ur|you\\s+(?:were|are\\s+being)|you\\s+(?:sound|look|act)\\s+(?:like\\s+)?)\\s+(?:an?\\s+|such\\s+an?\\s+|so\\s+|a\\s+total\\s+|fucking\\s+|bloody\\s+|a\\s+complete\\s+|the\\s+most\\s+|being\\s+|really\\s+|just\\s+|literally\\s+)*(?:${INSULTS})\\b`, 'gi'), "I'm really frustrated with what happened"],
+  [new RegExp(`\\b(?:you'?re|you\\s+are|ur|you\\s+(?:were|are\\s+being)|you\\s+(?:sound|look|act)\\s+(?:like\\s+)?)\\s+(?:an?\\s+|such\\s+an?\\s+|so\\s+|a\\s+total\\s+|fucking\\s+|bloody\\s+|a\\s+complete\\s+|the\\s+most\\s+|being\\s+|really\\s+|just\\s+|literally\\s+)*(?:${INSULTS})\\b`, 'gi'), "§I'm really frustrated with what happened"],
   [new RegExp(`,?\\s*\\b(?:you|what\\s+an?|such\\s+an?)\\s+(?:${INSULTS})\\b`, 'gi'), ''],
   [/,?\s*\b(?:(?:ugly|stupid|dumb|fat|useless)\s+)?(?:idiot|moron|loser|jerk|clown|psycho|narcissist|hypocrite|coward|bitch|bastard|asshole|arsehole|dick|cow|pig|freak|creep|dumbass)s?\b/gi, ''],
   [/\b(?:fucking|f\*+ing|bloody|damn|freaking)\s+/gi, ''], [/,?\s*\b(?:fuck\w*|f+[*#@]+k?\w*|shit|bullshit|wtf|ffs|bloody\s+hell|crap|damn)\b[!.]?/gi, ''],
@@ -388,7 +441,14 @@ export function coolText(t) {
   let s = normalize(t).norm;
   // lower the volume first: any shouted word (keeps "I", "OK", "TV"…)
   s = s.replace(/\b[A-Z][A-Z']+\b/g, (w) => (CAPS_OK.has(w) ? w : w.toLowerCase()));
-  for (const [re, rep] of COOL) s = s.replace(re, rep);
+  for (const [re, rep] of COOL) {
+    if (typeof rep === 'string' && rep[0] === '§') {
+      // a whole statement: replace the sentence it sits in, so no broken leftovers ("…matters to you go.")
+      const body = rep.slice(1), end = /[?]$/.test(body) ? '' : '.';
+      const whole = new RegExp(`[^.?!]*?(?:${re.source})[^.?!]*[.?!]*`, re.flags.includes('g') ? re.flags : re.flags + 'g');
+      s = s.replace(whole, (m) => (/^\s/.test(m) ? ' ' : '') + body + end + ' ');
+    } else s = s.replace(re, rep);
+  }
   s = s.replace(/[!]+/g, '.').replace(/\?{2,}/g, '?').replace(/\?\./g, '?').replace(/([a-z])(\1{2,})/gi, '$1$1');
   s = s.replace(/\bi\b/g, 'I').replace(/\bu\b/g, 'you').replace(/\bur\b/g, 'your');
   // tidy: spaces, doubled punctuation, empty sentences, capitals
