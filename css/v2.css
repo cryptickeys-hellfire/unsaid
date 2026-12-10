@@ -265,8 +265,8 @@ html.lenis,html.lenis body{height:auto}
 .outro-in{z-index:3}
 .outro-q{font-family:var(--display);font-weight:700;font-size:clamp(20px,2.4vw,34px);letter-spacing:-.02em;margin:34px 0 22px}
 .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;pointer-events:auto;margin-bottom:20px}
-.choice{position:relative;background:rgba(255,253,248,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:24px;padding:24px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -34px rgba(80,50,20,.45),0 0 0 1px rgba(23,20,18,.07);display:flex;flex-direction:column;gap:14px;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
-.choice:hover{transform:translateY(-6px)}
+.choice{position:relative;background:rgba(255,253,248,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:24px;padding:24px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 30px 60px -34px rgba(80,50,20,.45),0 0 0 1px rgba(23,20,18,.07);display:flex;flex-direction:column;gap:14px;transition:translate .5s cubic-bezier(.34,1.56,.64,1)}
+.choice:hover{translate:0 -6px}
 .choice h3{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-.03em;text-transform:uppercase;margin:0}
 .choice .idx{position:absolute;top:22px;right:24px}
 .choice.done{box-shadow:0 0 0 2px var(--red),0 30px 60px -34px rgba(255,74,28,.6)}
@@ -309,3 +309,10 @@ html.lenis,html.lenis body{height:auto}
 .begin-write textarea{overflow:hidden}
 @media (max-width:700px){.choices{grid-template-columns:minmax(0,1fr)}.choice{padding:20px 16px}}
 .rw-flags li.ctx{background:transparent;border:1px dashed rgba(23,20,18,.18)}
+
+/* closing footer: its own calm row, well clear of the cards */
+.planted{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;margin:110px auto 90px;padding-top:44px;border-top:1px solid rgba(23,20,18,.1);max-width:560px}
+.planted .meta{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
+.planted .meta i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.5}
+.planted .ghost-link{font-size:13px}
+.planted,.credits{position:relative;z-index:3}.credits{background:rgba(250,247,240,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:16px;padding:18px 20px}

@@ -246,7 +246,7 @@ const outroTitle = $('#outroTitle');
 outroTitle.innerHTML = outroTitle.innerHTML.split('<br>').map((l) => `<span class="ln">${l}</span>`).join('<br>');
 outroTitle.querySelectorAll('.ln').forEach((ln, k) => { letters(ln); ln.querySelectorAll('.kl').forEach((s) => s.style.setProperty('--i', +s.style.getPropertyValue('--i') + k * 14)); });
 new IntersectionObserver(([e]) => { if (e.isIntersecting) outroTitle.classList.add('in'); }, { threshold: .4 }).observe(outroTitle);
-gsap.from('.choice', { y: 80, rotate: (i) => (i - 1) * 4, opacity: 0, duration: 1.1, ease: 'back.out(1.6)', stagger: .12, scrollTrigger: { trigger: '#choices', start: 'top 80%', once: true } });
+gsap.fromTo('.choice', { y: 80, rotate: (i) => (i - 1) * 4, opacity: 0 }, { y: 0, rotate: 0, opacity: 1, duration: 1.1, ease: 'back.out(1.6)', stagger: .12, clearProps: 'transform,opacity', scrollTrigger: { trigger: '#choices', start: 'top 85%', once: true } });
 lazy($('#outro'), async () => {
   const { mountFinale } = await import('./finale.jsx');
   mountFinale({ send: $('#mSend'), ticket: $('#mTicket'), shred: $('#mShred'), splash: $('#splash') }, (kind) => {
