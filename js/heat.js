@@ -12,7 +12,15 @@
 const NAME = "(?:you|u|ya)";
 const INSULTS = 'idiot|moron|loser|pathetic|worthless|useless|stupid|dumb|disgusting|liar|selfish|lazy|narcissist|psycho|joke|failure|clown|jerk|coward|hypocrite|manipulative|toxic|crazy|insane|childish|immature|ridiculous|annoying|impossible|careless|rude|dramatic|embarrassing|horrible|terrible|awful|the worst|a nightmare|heartless|cold|fake|ungrateful|spoiled|needy|clingy|controlling';
 
+const HARM_VERB = "(?:kill|murder|hurt|punch|hit|slap|stab|strangle|choke|beat\\s+(?:up\\s+)?|smack|shoot|end|destroy|break\\s+your\\s+\\w+|ruin\\s+your\\s+life)";
+const TARGET = "(?:you|u|ya|him|her|them)";
 export const RULES = [
+  // ---- violence: always the top of the scale
+  { tag: 'Violence', heat: 100, c: '#e8321e', re: new RegExp(`\\b(?:i\\s*(?:'?ll|\\s+will|'?m\\s+(?:going\\s+to|gonna)|\\s+want\\s+to|\\s+wanna|\\s+could|\\s+swear\\s+i'?ll|\\s+should|\\s+feel\\s+like\\s+i\\s+could)|let\\s+me|i'?d\\s+love\\s+to)\\s+(?:just\\s+|literally\\s+|really\\s+|fucking\\s+)?${HARM_VERB}\\s*${TARGET}\\b|\\b(?:kill|murder|stab|strangle|shoot)\\s+(?:you|u)\\b|\\bi\\s+hope\\s+you\\s+(?:die|get\\s+hurt|suffer|rot)\\b|\\b(?:go|just)\\s+die\\b|\\byou\\s+(?:should|deserve\\s+to)\\s+(?:die|suffer|be\\s+dead)\\b|\\bi\\s+wish\\s+you\\s+(?:were|was)\\s+dead\\b|\\bkys\\b|\\byou'?re\\s+(?:so\\s+)?dead\\b(?!\\s+to\\b)`, 'gi'),
+    tip: 'This is a threat of harm, even if it comes from anger and you would never act on it. The other person will hear danger, not your hurt. Say how angry you are, and step away until you can.' },
+  // ---- self-harm: not heat, care
+  { tag: 'Please pause', heat: 0, c: '#9cc6e8', care: true, re: /\b(?:kill\s+myself|kms|end\s+(?:it\s+all|my\s+life)|i\s+(?:want|wanna)\s+to\s+die|i\s+don'?t\s+want\s+to\s+(?:live|be\s+here|exist)|hurt\s+myself|better\s+off\s+without\s+me|no\s+reason\s+to\s+live)\b/gi,
+    tip: "This sounds like you might be in real pain. That matters more than any wording. Please talk to someone you trust today, or call a local crisis line. If you're in danger right now, call your local emergency number." },
   // ---- hostility & rejection: aimed straight at the person
   { tag: 'Hostility', heat: 48, c: '#ff5a3c', re: new RegExp(`\\bi\\s+(?:really\\s+|just\\s+|honestly\\s+|fucking\\s+|f\\*+ing\\s+|so\\s+much\\s+)?(?:hate|despise|loathe|detest|can'?t\\s+stand|cannot\\s+stand)\\s+${NAME}\\b`, 'gi'),
     tip: "\"I hate you\" ends the conversation before it starts. The feeling underneath is usually hurt or exhaustion. Say that: \"I'm really hurt and angry right now.\"" },
@@ -74,7 +82,7 @@ export const RULES = [
 // words that are fine in capitals
 const CAPS_OK = new Set(['I', 'OK', 'TV', 'UK', 'US', 'USA', 'ID', 'AM', 'PM', 'NHS', 'GP', 'PS', 'UI', 'AI', 'PC', 'CV', 'DM', 'IT', 'HR', 'LOL']);
 const SOFTENERS = /\b(?:i\s+feel|i\s+felt|i'?m\s+feeling|i\s+need|i'?d\s+(?:like|love)|could\s+we|can\s+we|would\s+you|could\s+you|please|sorry|i\s+understand|thank\s+you|i\s+appreciate|i\s+love\s+you|i\s+miss\s+you)\b/gi;
-const SEVERE = new Set(['Hostility', 'Rejection', 'Insult', 'Swearing', 'Threat', 'Contempt', 'Silencing']);
+const SEVERE = new Set(['Violence', 'Hostility', 'Rejection', 'Insult', 'Swearing', 'Threat', 'Contempt', 'Silencing']);
 const INTENS = /\b(?:ever|literally|completely|totally|absolutely|so|fucking|f\*+ing|at\s+all|whole|entire|really)\b/gi;
 
 export function analyseHeat(text) {
@@ -144,9 +152,12 @@ export function analyseHeat(text) {
   if (soft && !severe) heat -= Math.min(18, soft * 6);
   else if (soft && severe) notes.push(['Mixed signals', 'Kind words next to an attack tend to get ignored. The attack is what they hear.']);
 
+  if (tags.has('Violence')) heat = 100;
   heat = Math.max(0, Math.min(100, Math.round(heat)));
   const label = text.trim().length < 3 ? '--' : heat < 12 ? 'Cool' : heat < 35 ? 'Warm' : heat < 65 ? 'Heated' : 'Explosive';
-  return { heat, label, marks: marks.filter((k) => k.s >= 0).sort((a, b) => a.s - b.s), flagMarks: marks, notes, you, iStatements };
+  const care = marks.some((k) => k.r.care);
+  const shown = care && heat < 35 ? 'Pause' : label;
+  return { care, heat, label: shown, marks: marks.filter((k) => k.s >= 0).sort((a, b) => a.s - b.s), flagMarks: marks, notes, you, iStatements };
 }
 
 /* ---------------- Cool it down ---------------- */
@@ -156,6 +167,10 @@ const CALMER = {
 export const COOL = [
   // intensifiers on absolutes first
   [/\bnever\s+ever\b/gi, 'never'], [/\balways,?\s+always\b/gi, 'always'], [/\bnot\s+once\b/gi, 'rarely'],
+  // violence first: say the anger, not the threat
+  [/\b(?:i\s*(?:'?ll|\s+will|'?m\s+(?:going\s+to|gonna)|\s+want\s+to|\s+wanna|\s+could|\s+swear\s+i'?ll|\s+should|\s+feel\s+like\s+i\s+could)|let\s+me|i'?d\s+love\s+to)\s+(?:just\s+|literally\s+|really\s+|fucking\s+)?(?:kill|murder|hurt|punch|hit|slap|stab|strangle|choke|beat\s+(?:up\s+)?|smack|shoot|end|destroy|break\s+your\s+\w+|ruin\s+your\s+life)\s*(?:you|u|ya|him|her|them)\b/gi, "I'm so angry I can't think straight, and I need to step away before I say something I regret"],
+  [/\bi\s+hope\s+you\s+(?:die|get\s+hurt|suffer|rot)\b|\b(?:go|just)\s+die\b|\byou\s+(?:should|deserve\s+to)\s+(?:die|suffer|be\s+dead)\b|\bi\s+wish\s+you\s+(?:were|was)\s+dead\b|\bkys\b/gi, "I'm hurting so much right now that I'm saying things I don't mean"],
+  [/\byou'?re\s+(?:so\s+)?dead\b(?!\s+to\b)|\b(?:kill|murder|stab|strangle|shoot)\s+(?:you|u)\b/gi, "I'm furious with you"],
   // hostility & rejection
   [new RegExp(`\\bi\\s+(?:really\\s+|just\\s+|honestly\\s+|fucking\\s+|f\\*+ing\\s+|so\\s+much\\s+)?(?:hate|despise|loathe|detest|can'?t\\s+stand|cannot\\s+stand)\\s+${NAME}(?:\\s+so\\s+much)?\\b`, 'gi'), CALMER.hate],
   [/\bi\s+(?:really\s+|just\s+)?(?:hate|can'?t\s+stand)\s+(?:it\s+)?(?:when|how)\b/gi, 'it really upsets me when'],

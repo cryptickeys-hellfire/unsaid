@@ -29,9 +29,9 @@ export function createRewrite(els) {
     for (const k of flagMarks) { const g = groups.get(k.r.tag) || { r: k.r, words: new Set() }; k.txt.trim() && g.words.add(k.txt.trim()); groups.set(k.r.tag, g); }
     const ctx = notes.filter(([t]) => !groups.has(t)).slice(0, 2)
       .map(([t, d]) => `<li class="ctx" style="--mk:#e8e2d6"><b>${t}</b><span>${esc(d)}</span></li>`).join('');
-    flags.innerHTML = ([...groups.values()].slice(0, 5)
+    flags.innerHTML = ([...groups.values()].sort((a, b) => (b.r.care ? 1 : 0) - (a.r.care ? 1 : 0)).slice(0, 5)
       .map((g) => `<li style="--mk:${g.r.c}"><b>${g.r.tag}</b><span>${[...g.words].slice(0, 3).map((w) => `<q>${esc(w)}</q>`).join(', ')}</span><span>${g.r.tip}</span></li>`).join('') + ctx) ||
-      (text.trim().length > 3 ? '<li style="--mk:#c8e6a0"><b>Clear</b><span>Nothing here that usually starts a fight. Read it out loud once before you send it.</span></li>' : '');
+      (text.trim().length > 3 ? '<li style="--mk:#c8e6a0"><b>No flags</b><span>Nothing I recognise as heated. I only know common phrases, so read it out loud once and trust your own ear too.</span></li>' : '');
   }
   input.addEventListener('input', analyse);
   // your sentence arrives here from the start of the page
