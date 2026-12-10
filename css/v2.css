@@ -344,3 +344,9 @@ html.lenis,html.lenis body{height:auto}
 :root{--red:#f0400f}
 /* touch devices: skip decorative blurs that cost a lot to repaint while scrolling */
 @media (pointer:coarse){.choice,.credits,.carry{backdrop-filter:none;-webkit-backdrop-filter:none}.choice{background:rgba(255,253,248,.95)}}
+/* phones: the hero's small print sits on a soft paper patch so flowers can't swallow it */
+@media (max-width:700px){.hero-foot{z-index:6}.hero-foot>p,.hero-foot>.hero-ask{justify-self:start;width:fit-content;background:rgba(243,239,232,.86);padding:8px 12px;border-radius:12px;box-shadow:0 8px 24px -14px rgba(60,30,0,.35)}}
+/* the wall's heading floats over notes now that they're less foggy: a soft paper glow keeps it readable */
+.wall-head::before{content:"";position:absolute;inset:-40px -60px -50px -60px;z-index:-1;background:radial-gradient(ellipse at 35% 45%,rgba(241,234,223,.94) 35%,rgba(241,234,223,.6) 60%,transparent 78%);pointer-events:none}
+.carry:not(.show){visibility:hidden;opacity:0;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .6s}
+.carry.show{visibility:visible;opacity:1;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .3s}

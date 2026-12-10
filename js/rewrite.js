@@ -6,8 +6,19 @@ import { sfx } from './sound.js';
 import { story } from './story.js';
 import { analyseHeat, coolText } from './heat.js';
 const FEEL = [['hurt', '#f6b8c2'], ['frustrated', '#ff8a3d'], ['left out', '#b9a5e8'], ['anxious', '#9cc6e8'], ['embarrassed', '#f7d046'], ['taken for granted', '#ffb199'], ['overwhelmed', '#b6e3d4'], ['sad', '#a9c7f0']];
-const NEED = [['to be consulted', '#f7d046'], ['some reliability', '#9cc6e8'], ['to feel respected', '#f6b8c2'], ['a bit of help', '#b6e3d4'], ['honesty', '#b9a5e8'], ['time together', '#ffb199'], ['some space', '#c8e6a0']];
+const NEED = [['to know you care', '#f6b8c2'], ['to be consulted', '#f7d046'], ['some reliability', '#9cc6e8'], ['to feel respected', '#f6b8c2'], ['a bit of help', '#b6e3d4'], ['honesty', '#b9a5e8'], ['time together', '#ffb199'], ['some space', '#c8e6a0']];
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// "You never asked if I was okay after Dad left, and it still hurts." -> "you didn't ask if I was okay after Dad left"
+const BASE = { asked: 'ask', called: 'call', came: 'come', said: 'say', told: 'tell', listened: 'listen', helped: 'help', visited: 'visit', noticed: 'notice', cared: 'care', tried: 'try', thanked: 'thank', apologised: 'apologise', apologized: 'apologize', showed: 'show', checked: 'check', texted: 'text', wrote: 'write', gave: 'give', saw: 'see', heard: 'hear', knew: 'know', meant: 'mean', stood: 'stand', supported: 'support', believed: 'believe', remembered: 'remember', defended: 'defend' };
+function whenFrom(sentence) {
+  if (!sentence || analyseHeat(sentence).heat >= 65) return '';
+  let c = sentence.replace(/[‘’]/g, "'").split(/(?:,\s*(?:and|but|so)\b|[.;!?]|\s+-\s+)/i)[0].trim();
+  c = c.replace(/\byou\s+never\s+(\w+)/i, (m, v) => "you didn't " + (BASE[v.toLowerCase()] || v));
+  c = c.replace(/\byou\s+always\s+/i, 'you ').replace(/\b[A-Z]{2,}\b/g, (w) => (w === 'I' ? w : w.toLowerCase()));
+  // only a sentence about what they did makes a good "When…"; anything else, leave the field for the visitor
+  if (!/^you\b/i.test(c) || c.split(/\s+/).length < 3 || c.length > 110) return '';
+  return c[0].toLowerCase() + c.slice(1);
+}
 export function createRewrite(els) {
   const { input, mirror, bar, lbl, flags, when, feel, need, ask, out, copy, cool, box, card } = els;
   let lastLbl = '';
@@ -40,6 +51,14 @@ export function createRewrite(els) {
     if (!st.s || st.s === seeded) return; seeded = st.s;
     input.value = st.cooled || st.s; analyse();
     els.mine && (els.mine.hidden = false);
+    // the builder starts from your sentence too, not from a stranger's example
+    // (deferred: this can fire during setup, before the builder exists)
+    setTimeout(() => {
+      if (when.dataset.touched) return;
+      when.value = whenFrom(st.s); when.placeholder = 'what happened, just the facts';
+      ask.value = ''; ask.placeholder = 'e.g. ask me how I am sometimes';
+      build();
+    }, 0);
   });
   input.addEventListener('scroll', () => { mirror.scrollTop = input.scrollTop; });
   analyse();
@@ -63,7 +82,7 @@ export function createRewrite(els) {
     out.dataset.ready = w && a ? '1' : '';
   }
   let animate = false;
-  [when, ask].forEach((i) => i.addEventListener('input', () => { animate = false; build(); }));
+  [when, ask].forEach((i) => i.addEventListener('input', () => { when.dataset.touched = '1'; animate = false; build(); }));
   [feel, need].forEach((el) => el.addEventListener('click', () => { animate = true; }, true));
   build();
 

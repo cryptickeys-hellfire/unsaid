@@ -212,7 +212,7 @@ function Scene({ progress, api, onCount, onLand, onFlip }) {
   return (
     <>
       <color attach="background" args={['#f1eadf']} />
-      <fog attach="fog" args={['#f1eadf', 7, 24]} />
+      <fog attach="fog" args={['#f1eadf', 10, 34]} />
       <ambientLight intensity={1.1} />
       <directionalLight position={[3, 5, 6]} intensity={1.6} color="#fff6e8" />
       <directionalLight position={[-4, -2, 3]} intensity={.35} color="#ffd9e0" />

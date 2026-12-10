@@ -43,8 +43,8 @@ function Falling() {
   const s = useStory();
   const text = s.s || "I never told you how much that hurt, and I've carried it every day since.";
   const hot = text.split(/\s+/).filter((w) => /^(never|always|hurt|sorry|love|miss|you|need|afraid|scared|tired|help)/i.test(w));
-  return <FallingText key={text} text={text} highlightWords={hot} highlightClass="hot" trigger="scroll" gravity={0.7} bounciness={0.35}
-    fontSize="clamp(22px, 3.2vw, 46px)" theme="light" accentColor="#f0400f" cursorPush={0.8} restoreDelay={0} />;
+  return <FallingText key={text} text={text} highlightWords={hot} highlightClass="hot" trigger="scroll" gravity={0.7} bounciness={0.3} variant="tiles"
+    fontSize="clamp(18px, 2.6vw, 38px)" theme="light" accentColor="#f0400f" cursorPush={0.8} restoreDelay={0} />;
 }
 export function mountFalling(el) { render(el, <Falling />); }
 
