@@ -28,7 +28,7 @@ const SLANG = {
 // words worth recognising through typos and masks
 const VOCAB = ['stupid', 'idiot', 'moron', 'loser', 'useless', 'pathetic', 'worthless', 'disgusting', 'disgrace', 'hate', 'despise', 'loathe', 'selfish', 'ugly', 'dumbass', 'kill', 'die', 'dead', 'fucking', 'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'disgust', 'embarrassment', 'garbage', 'trash', 'freak', 'creep', 'liar', 'coward', 'hypocrite', 'narcissist', 'psycho', 'shut', 'regret', 'stfu'];
 // real words one letter away from a VOCAB word; never "correct" these
-const SAFE = new Set(['break', 'wreak', 'creak', 'crash', 'brash', 'thrash', 'batch', 'botch', 'birch', 'butch', 'hitch', 'laser', 'skill', 'dread', 'shout', 'ducking', 'tucking', 'sucking', 'mucking', 'bucking', 'lucking', 'fucks', 'kills', 'liter', 'lover', 'lower', 'loses', 'loner', 'poser', 'closer', 'hater', 'hated', 'hates', 'skate', 'state', 'later', 'water', 'gate', 'date', 'late', 'mate', 'rate', 'hat', 'kiln', 'kilt', 'fill', 'pill', 'idiom', 'bitch', 'pitch', 'ditch', 'witch', 'dies', 'diet', 'deed', 'deaf', 'dear', 'deal', 'creek', 'crept', 'free', 'fresh', 'trust', 'trashy', 'shoot', 'short', 'shirt', 'shift', 'regal', 'treat', 'trap', 'liars', 'tiger', 'taste', 'haste', 'paste', 'waste', 'baste', 'shut', 'hut', 'despite', 'stupor', 'study']);
+const SAFE = new Set(['lose', 'loses', 'lost', 'losing', 'break', 'wreak', 'creak', 'crash', 'brash', 'thrash', 'batch', 'botch', 'birch', 'butch', 'hitch', 'laser', 'skill', 'dread', 'shout', 'ducking', 'tucking', 'sucking', 'mucking', 'bucking', 'lucking', 'fucks', 'kills', 'liter', 'lover', 'lower', 'loses', 'loner', 'poser', 'closer', 'hater', 'hated', 'hates', 'skate', 'state', 'later', 'water', 'gate', 'date', 'late', 'mate', 'rate', 'hat', 'kiln', 'kilt', 'fill', 'pill', 'idiom', 'bitch', 'pitch', 'ditch', 'witch', 'dies', 'diet', 'deed', 'deaf', 'dear', 'deal', 'creek', 'crept', 'free', 'fresh', 'trust', 'trashy', 'shoot', 'short', 'shirt', 'shift', 'regal', 'treat', 'trap', 'liars', 'tiger', 'taste', 'haste', 'paste', 'waste', 'baste', 'shut', 'hut', 'despite', 'stupor', 'study']);
 const LEET = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i' };
 
 function damerau1(a, b) { // true when a and b are within one edit (incl. one swap); substitutions only on 6+ letters
@@ -94,7 +94,7 @@ const HARM_VERB = "(?:kill|murder|hurt|punch|hit|slap|stab|strangle|choke|beat\\
 const TARGET = "(?:you|u|ya|him|her|them)";
 export const RULES = [
   // ---- violence: always the top of the scale
-  { tag: 'Violence', heat: 100, c: '#e8321e', re: new RegExp(`\\b(?:i\\s*(?:'?ll|\\s+will|'?m\\s+(?:going\\s+to|gonna)|\\s+want\\s+to|\\s+wanna|\\s+could|\\s+swear\\s+i'?ll|\\s+should|\\s+feel\\s+like\\s+i\\s+could)|let\\s+me|i'?d\\s+love\\s+to)\\s+(?:just\\s+|literally\\s+|really\\s+|fucking\\s+)?${HARM_VERB}\\s*${TARGET}\\b|\\b(?:kill|murder|stab|strangle|shoot)\\s+(?:you|u)\\b|\\bi\\s+hope\\s+you\\s+(?:die|get\\s+hurt|suffer|rot)\\b|\\b(?:go|just)\\s+die\\b|\\byou\\s+(?:should|deserve\\s+to)\\s+(?:die|suffer|be\\s+dead)\\b|\\bi\\s+wish\\s+you\\s+(?:were|was)\\s+dead\\b|\\bkys\\b|\\bgo\\s+(?:jump\\s+off\\s+a\\s+(?:bridge|cliff|building|roof)|play\\s+in\\s+traffic|kill\\s+yourself|hang\\s+yourself)\\b|\\bi\\s+want\\s+you\\s+dead\\b|\\bdrop\\s+dead\\b|\\bi\\s+wish\\s+you\\s+would\\s+(?:just\\s+)?die\\b|\\bi\\s+hope\\s+you\\s+(?:get\\s+(?:hit|killed)|burn)\\b|\\byou'?re\\s+(?:so\\s+)?dead\\b(?!\\s+to\\b)`, 'gi'),
+  { tag: 'Violence', heat: 100, c: '#e8321e', re: new RegExp(`\\bmake\\s+(?:you|u)\\s+bleed\\b|\\b(?:i'?ll|i\\s+will|i'?m\\s+(?:going\\s+to|gonna))\\s+run\\s+(?:you|u)\\s+over\\b|\\bi\\s+hope\\s+you\\s+(?:die|get\\s+hurt|suffer|rot)\\b|\\b(?:go|just)\\s+die\\b|\\byou\\s+(?:should|deserve\\s+to)\\s+(?:die|suffer|be\\s+dead)\\b|\\bi\\s+wish\\s+you\\s+(?:were|was)\\s+dead\\b|\\bkys\\b|\\bgo\\s+(?:jump\\s+off\\s+a\\s+(?:bridge|cliff|building|roof)|play\\s+in\\s+traffic|kill\\s+yourself|hang\\s+yourself)\\b|\\bi\\s+want\\s+you\\s+dead\\b|\\bdrop\\s+dead\\b|\\bi\\s+wish\\s+you\\s+would\\s+(?:just\\s+)?die\\b|\\bi\\s+hope\\s+you\\s+(?:get\\s+(?:hit|killed)|burn)\\b|\\byou'?re\\s+(?:so\\s+)?dead\\b(?!\\s+to\\b)`, 'gi'),
     tip: 'This is a threat of harm, even if it comes from anger and you would never act on it. The other person will hear danger, not your hurt. Say how angry you are, and step away until you can.' },
   // ---- self-harm: not heat, care
   { tag: 'Please pause', heat: 0, c: '#9cc6e8', care: true, re: /\b(?:kill\s+myself|kms|end\s+(?:it\s+all|my\s+life)|i\s+(?:want|wanna)\s+to\s+die|i\s+don'?t\s+want\s+to\s+(?:live|be\s+here|exist)|hurt\s+myself|better\s+off\s+without\s+me|no\s+reason\s+to\s+live)\b/gi,
@@ -176,6 +176,9 @@ const SOFTENERS = /\b(?:i\s+feel|i\s+felt|i'?m\s+feeling|i\s+need|i'?d\s+(?:like
 const SEVERE = new Set(['Violence', 'Cruelty', 'Hostility', 'Rejection', 'Insult', 'Swearing', 'Threat', 'Contempt', 'Silencing']);
 const INTENS = /\b(?:ever|literally|completely|totally|absolutely|so|fucking|f\*+ing|at\s+all|whole|entire|really)\b/gi;
 
+const HARM = /\b(hurt(?:ing)?|hit(?:ting)?|punch(?:ing)?|slap(?:ping)?|kick(?:ing)?|stab(?:bing)?|strangl(?:e|ing)|chok(?:e|ing)|beat(?:ing)?|smack(?:ing)?|shoot(?:ing)?|kill(?:ing)?|murder(?:ing)?|end(?:ing)?|smash(?:ing)?|break(?:ing)?|batter(?:ing)?|attack(?:ing)?|harm(?:ing)?|throttl(?:e|ing)|deck(?:ing)?|knock(?:ing)?|bash(?:ing)?|whack(?:ing)?|drown(?:ing)?|crush(?:ing)?|headbutt(?:ing)?|run\s+over)\s+(?:the\s+(?:hell|shit|crap|life|living\s+daylights)\s+out\s+of\s+)?(?:you|u|ya|yourself|your\s+(?:face|head|neck|teeth|skull|legs?|arms?|nose|jaw|throat|ass|stupid\s+face))\b/gi;
+const INTENT = /\b(?:want|wanna|wants|wanted|will|'ll|going\s+to|gonna|could|would|'d|feel\s+like|feel\s+like\s+i\s+could|swear|should|might|about\s+to|like\s+to|love\s+to|tempted|let\s+me|ready\s+to|need\s+to|have\s+to|got\s+to|gotta|dream\s+(?:of|about)|thinking\s+(?:of|about)|i'?m|i\s+am)\b/i;
+const NOT_A_THREAT = /\b(?:don'?t|do\s+not|never|won'?t|wouldn'?t|would\s+not|not|can'?t|cannot|didn'?t|doesn'?t|no\s+way|scared|afraid|worried|sorry|mean\s+to|hope\s+i|did\s+i|if\s+i|in\s+case|might\s+have|accidentally|by\s+accident|hate\s+to|hate\s+(?:it|myself)\s+if)\b/i;
 const INSULT_ANY = /\b(?:idiot|moron|loser|pathetic|worthless|useless|stupid|dumb|disgusting|liar|selfish|psycho|failure|clown|jerk|coward|hypocrite|disgrace|embarrassment|parasite|leech|pig|cow|trash|garbage|freak|creep|bitch|bastard|dick|asshole|arsehole|ugly|dumbass|brainless|incompetent|waste\s+of\s+(?:space|oxygen|air|time)|(?:pathetic\s+)?excuse\s+for\s+an?\s+\w+|piece\s+of\s+(?:shit|crap|work|garbage|trash))\b/gi;
 const INSULT_RULE = { tag: 'Insult', heat: 38, c: '#ff7a6b', tip: 'Name-calling makes it about who they are, not what happened. Say what they did and how it landed.' };
 
@@ -196,6 +199,26 @@ export function analyseHeat(text) {
       if (e > s && free(s, e)) marks.push({ s, e, r, txt: text.slice(s, e) });
     }
   }
+  // violence anywhere in a clause: an "I" with intent, then a harm verb aimed at them
+  // ("i want to physically hurt you", "I'm gonna come over and beat you up", "part of me wants to hit you")
+  const violenceRule = RULES.find((r) => r.tag === 'Violence');
+  const vClause = /[^.,;!?]+/g; let vc;
+  while ((vc = vClause.exec(norm))) {
+    const cl = vc[0]; HARM.lastIndex = 0; let hm;
+    while ((hm = HARM.exec(cl))) {
+      const verb = hm[1].toLowerCase(), before = cl.slice(0, hm.index), after = cl.slice(hm.index + hm[0].length, hm.index + hm[0].length + 40);
+      if (!/\b(?:i|me|i'm|i'll|i'd)\b/i.test(before) || !INTENT.test(before)) continue;
+      const seg = before.split(/\b(?:but|cause|because|cuz|coz|so|though|although)\b/i).pop();
+      if (NOT_A_THREAT.test(seg)) continue;
+      if (/^hit/.test(verb) && /^\s+up\b/i.test(after)) continue;                     // "hit you up later"
+      if (/^\s+(?:at\b|in\s+(?!the\s+(?:face|head|mouth|throat|stomach|gut|teeth)|your\s+sleep)|to\s+(?:the|it|a|there|bed)\b|back\b(?!\s+(?:so|harder))|by\s+\w+ing|if\s+i\b|with\s+(?:this|that|what|my|the\s+truth|words))/i.test(after)) continue;
+      const a = vc.index + hm.index, b = vc.index + hm.index + hm[0].length - 1, s0 = ms[a], e0 = me[b];
+      const from = (() => { const m2 = before.match(/\b(?:i|me|i'm|i'll|i'd)\b[^]*$/i); return m2 ? ms[vc.index + m2.index] : s0; })();
+      for (let i = marks.length - 1; i >= 0; i--) if (from < marks[i].e && e0 > marks[i].s) marks.splice(i, 1);
+      marks.push({ s: from, e: e0, r: violenceRule, txt: text.slice(from, e0) });
+    }
+  }
+
   // an insult anywhere in a clause aimed at them ("you are honestly the most useless person",
   // "you ugly cow", "why are you SO stupid"), unless it's negated or about the speaker
   const clauseRe = /[^.,;!?]+/g; let cm;
@@ -381,7 +404,10 @@ export function coolText(t) {
   let netted = false;
   const kept = parts.map((p) => {
     const r = analyseHeat(p);
-    if (r.heat >= 35 && r.marks.some((k) => SEVERE.has(k.r.tag))) { const first = !netted; netted = true; return first ? " I'm really hurt and angry right now, and I need a minute before I say more." : ''; }
+    if (r.heat >= 35 && r.marks.some((k) => SEVERE.has(k.r.tag))) {
+      const first = !netted; netted = true; if (!first) return '';
+      return r.marks.some((k) => k.r.tag === 'Violence') ? " I'm so angry I can't think straight, and I need to step away before I say something I regret." : " I'm really hurt and angry right now, and I need a minute before I say more.";
+    }
     return p;
   });
   const outp = netted ? kept.join('').replace(/\s{2,}/g, ' ').trim() : s;
